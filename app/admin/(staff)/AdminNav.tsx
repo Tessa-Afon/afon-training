@@ -2,15 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/admin", label: "Courses" },
-  { href: "/admin/planner", label: "Planner" },
-];
-
-// Courses (the cards) and the planner, with the current one highlighted.
-export default function AdminNav() {
+// Courses (the cards), the planner, and for owner and admin the trainers
+// list, with the current one highlighted.
+export default function AdminNav({ trainers }: { trainers: boolean }) {
   const path = usePathname();
-  const current = path.startsWith("/admin/planner") ? "/admin/planner" : "/admin";
+  const LINKS = [
+    { href: "/admin", label: "Courses" },
+    { href: "/admin/planner", label: "Planner" },
+    ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
+  ];
+  const current = LINKS.slice(1).find((l) => path.startsWith(l.href))?.href ?? "/admin";
   return (
     <nav className="admin-nav" aria-label="Admin">
       {LINKS.map((l) => (

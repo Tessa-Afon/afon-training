@@ -123,3 +123,31 @@ sign-in, remembered on each device for a year.
    belongs to the staff member whose email is `TASKS_OWNER_EMAIL` (default
    tessa@afontraining.co.uk).
 
+## Bespoke bookings on the planner
+
+Owner and admin can record a private course for one organisation from
+**Planner → Bespoke Booking** (organisation, course, date, times, trainer,
+places, agreed price, where, booking contact, invoice address, invoice
+email, PO number, attendees, notes). It shows on the planner with a
+"Bespoke" tag and can be changed or deleted by clicking it. Trainers see the
+bespoke courses they're teaching but can't add or change them. Bespoke
+courses never show on the website, and nothing is emailed or invoiced
+automatically.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0005_bespoke_courses.sql` on the sandbox and the
+   live project. It's safe to run twice. Until it's run, the planner works
+   as before and the form says the database isn't set up yet.
+
+## Trainers list
+
+Owner and admin can keep a list of trainers on **Admin → Trainers**
+(**Add trainer**, then Edit or Remove). Everyone on it is offered in the
+Trainer list on bespoke bookings. Being on the list doesn't give anyone a
+sign-in; trainer sign-ins are still set up as in step 5.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0006_trainers.sql` on the sandbox and the live
+   project. It's safe to run twice. Until it's run, the Trainers page shows
+   only the trainers from the course list and the staff list, and Add
+   trainer says the database isn't set up yet.
