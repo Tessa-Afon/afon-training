@@ -18,7 +18,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             <BrandMark />
             Afon Training admin
           </Link>
-          <AdminNav money={canEdit(staff)} settings={staff.role === "owner"} />
+          <AdminNav money={canEdit(staff)} trainers={canEdit(staff)} settings={staff.role === "owner"} />
           <div className="admin-user">
             <span>
               {staff.name} <span className="admin-role">{ROLE_LABELS[staff.role]}</span>

@@ -4,6 +4,7 @@
 // ones they are teaching. Never shown on the public website.
 import { COURSES } from "./courses";
 import { DATABASE_CONFIGURED, db } from "./supabase/admin";
+import { loadTrainers } from "./trainers";
 
 export type Bespoke = {
   id: string;
@@ -60,13 +61,15 @@ export async function findBespoke(id: string): Promise<Bespoke | null> {
   return data ? toBespoke(data as unknown as Record<string, unknown>) : null;
 }
 
-/** Trainer names for the form: everyone on the staff list with a trainer
- *  name, plus the trainers on the public courses. */
+/** Trainer names for the form: the trainers list (admin Trainers page),
+ *  everyone on the staff list with a trainer name, and the trainers on the
+ *  public courses. */
 export async function trainerNames(): Promise<string[]> {
   const names = new Set(COURSES.map((c) => c.trainer));
   if (DATABASE_CONFIGURED) {
     const { data } = await db().from("staff").select("trainer_name");
     for (const r of data ?? []) if (r.trainer_name) names.add(r.trainer_name);
+    for (const t of await loadTrainers()) names.add(t.name);
   }
   return [...names].sort();
 }
