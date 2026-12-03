@@ -202,3 +202,17 @@ on the website.
    database isn't set up yet.
 2. **Live site:** run the same file on the live Supabase project when the
    planner goes live.
+
+## 9. Trainers list
+
+Owner and admin can keep a list of trainers on **Admin → Trainers**
+(**Add trainer**, then Edit or Remove). Everyone on it is offered in the
+Trainer list on bespoke bookings. Being on the list doesn't give anyone a
+sign-in; trainer sign-ins are still set up as in step 5.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0006_trainers.sql`, on the sandbox project and on
+   the live project. It's safe to run twice, and safe on live before the
+   page goes live (it only adds an empty table). Until it's run, the
+   Trainers page shows only the trainers from the course list and the
+   staff list, and Add trainer says the database isn't set up yet.
