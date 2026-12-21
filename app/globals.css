@@ -185,6 +185,13 @@ section.band-tight { padding-block: 8px clamp(56px, 8vw, 96px); }
 .course-status-closed { background: var(--pale-heather); color: var(--plum); }
 .course-status-few { background: #FDEBCD; color: #7A4A06; }
 .course-status-full { background: #F6DDE3; color: #8A2340; }
+.course-status-tbc { background: var(--pale-heather); color: var(--plum); }
+/* Suggested trainers on the full course list: sandbox only. */
+.course-trainers { font-size: 0.85rem; font-family: ui-monospace, monospace; color: #8A2340; }
+.area-index { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: clamp(28px, 4vw, 40px); }
+.area-index a { font-size: 0.9rem; }
+.field-check label { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.field.field-check input { width: auto; margin-top: 4px; padding: 0; }
 .course-card-single .course-status { align-self: flex-start; }
 .course-facts { margin: 0; display: grid; gap: 6px; font-size: 0.95rem; font-variant-numeric: tabular-nums; padding-top: 14px; border-top: 1px solid var(--line); }
 .course-facts div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; }

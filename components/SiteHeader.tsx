@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import BrandMark from "./BrandMark";
 import { STAFF_HINT_COOKIE } from "@/lib/staff-hint";
 
-export type NavKey = "home" | "courses" | "firstaid" | "bespoke" | "about" | "join" | "contact";
+export type NavKey = "home" | "courses" | "courselist" | "firstaid" | "bespoke" | "about" | "join" | "contact";
 
 const LINKS: { key: NavKey; href: string; label: string }[] = [
   { key: "home", href: "/", label: "Home" },
-  { key: "courses", href: "/courses", label: "Courses" },
+  { key: "courses", href: "/courses", label: "Course dates" },
+  { key: "courselist", href: "/course-list", label: "All courses" },
   { key: "firstaid", href: "/first-aid", label: "First Aid and BLS" },
   { key: "bespoke", href: "/bespoke-training", label: "Bespoke training" },
   { key: "about", href: "/about", label: "About" },

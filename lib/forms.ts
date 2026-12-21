@@ -2,7 +2,7 @@
 // is also declared in public/__forms.html (same form name, same field
 // names) and submissions are POSTed to that static file. Submissions are
 // stored in Netlify (Forms tab) and emailed to the address set there.
-export type FormName = "contact" | "booking";
+export type FormName = "contact" | "booking" | "interest";
 
 export async function submitNetlifyForm(form: HTMLFormElement): Promise<boolean> {
   const body = new URLSearchParams();
