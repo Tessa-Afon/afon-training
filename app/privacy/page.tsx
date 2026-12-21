@@ -5,7 +5,8 @@ import { CONTACT_EMAIL, POSTAL_ADDRESS } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy · Afon Training" };
 
-// Covers the contact and booking forms (Netlify Forms). Extend once
+// Covers the contact and booking forms (Netlify Forms) and outreach
+// emails (Admin → Outreach, Dec 2026). Extend once
 // online payment or analytics are added.
 export default function PrivacyPage() {
   return (
@@ -45,6 +46,19 @@ export default function PrivacyPage() {
             We use those details only to answer your enquiry, to arrange and
             invoice any booking you make, and to send joining details to
             attendees. We do not sell or share your details for marketing.
+          </p>
+          <h2>Emails about our courses</h2>
+          <p>
+            We sometimes email organisations that buy staff training (such as
+            training hubs, health boards, practice and care companies) and
+            freelance trainers, using work contact details they publish. We
+            keep the organisation, name, work email address, area and a
+            record of what we sent, so we don&apos;t write twice or after
+            you&apos;ve said no. Our reason is our legitimate interest in
+            telling organisations about training they may need. Every email
+            has an unsubscribe link; once you use it, or ask us, we will not
+            email you about our courses again, and we keep only your email
+            address so that we can make sure of that.
           </p>
           <h2>How long we keep it</h2>
           <p>

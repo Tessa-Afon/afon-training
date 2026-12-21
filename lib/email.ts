@@ -12,34 +12,50 @@ export const SITE_URL = (process.env.SITE_URL ?? "").replace(/\/$/, "");
 
 export const EMAIL_CONFIGURED = Boolean(API_KEY);
 
-type Message = { to: string | string[]; subject: string; text: string; replyTo?: string | string[] };
+type Message = {
+  to: string | string[];
+  subject: string;
+  text: string;
+  replyTo?: string | string[];
+  /** Defaults to the bookings sender. */
+  from?: string;
+  headers?: Record<string, string>;
+};
 
 /** Sends one email. Returns false (and logs) rather than throwing, so a
  *  mail problem never loses a booking. */
 export async function sendEmail(m: Message): Promise<boolean> {
+  return (await sendEmailWithError(m)) === null;
+}
+
+/** As sendEmail, but returns null when sent or the reason it wasn't. */
+export async function sendEmailWithError(m: Message): Promise<string | null> {
   if (!API_KEY) {
     console.warn(`Email not sent (RESEND_API_KEY not set): ${m.subject}`);
-    return false;
+    return "Email isn't set up on this site (RESEND_API_KEY)";
   }
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: FROM,
+        from: m.from ?? FROM,
         to: Array.isArray(m.to) ? m.to : [m.to],
         subject: m.subject,
         text: m.text,
         reply_to: m.replyTo ?? BOOKING_TEAM,
+        ...(m.headers ? { headers: m.headers } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
     });
-    if (!res.ok) console.error(`Email failed (${res.status}): ${m.subject}`, await res.text());
-    return res.ok;
+    if (res.ok) return null;
+    const detail = await res.text();
+    console.error(`Email failed (${res.status}): ${m.subject}`, detail);
+    return `Email service said ${res.status}: ${detail.slice(0, 200)}`;
   } catch (err) {
     console.error(`Email failed: ${m.subject}`, err);
-    return false;
+    return "Couldn't reach the email service";
   }
 }
 

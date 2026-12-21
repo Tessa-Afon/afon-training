@@ -15,12 +15,12 @@ How the code is laid out. Hosting, accounts and keys are in the
 | Folder | What's in it |
 |---|---|
 | `app/` | Pages: home, `courses/[slug]` (and `book/`), `course-list` (every course, dated or not), `register-interest`, `courses-in-scotland`, `first-aid`, `bespoke-training`, `about`, `contact`, `join-the-team`, `booking-terms`, `privacy`, `gate` (sandbox password) |
-| `app/admin/` | Admin area for Chris, Peter and trainers: bookings by course date, register download, the course planner (`/admin/planner`, 6 or 12 months; `lib/planner.ts`) with bespoke bookings for one organisation (`/admin/planner/bespoke`; `lib/bespoke.ts`, table `bespoke_courses`), and the trainers list (`/admin/trainers`; `lib/trainers.ts`, table `trainers`) |
+| `app/admin/` | Admin area for Chris, Peter and trainers: bookings by course date, register download, the course planner (`/admin/planner`, 6 or 12 months; `lib/planner.ts`) with bespoke bookings for one organisation (`/admin/planner/bespoke`; `lib/bespoke.ts`, table `bespoke_courses`), and the trainers list (`/admin/trainers`; `lib/trainers.ts`, table `trainers`), and Outreach (`/admin/outreach`: lists, approved wording, contacts, batches; `lib/outreach.ts`, tables `outreach_*`, public `/unsubscribe` and `/api/unsubscribe`) |
 | `components/` | Header, footer, course cards, booking, contact and register-interest forms, sandbox banner |
 | `lib/courses.ts`, `lib/firstAid.ts`, `lib/site.ts` | Course list, dates, prices, trainers and site wording |
 | `lib/catalogue.ts` | Full course list (about 80 courses, by area): summary, length, who it's for, suggested trainers (shown in [brackets] on the sandbox only), and which dated course in `lib/courses.ts` it matches |
 | `lib/availability.ts` | Places left, "Only 3 places left" / "Course full", the 2-day cut-off |
-| `lib/email.ts` | Booking emails |
+| `lib/email.ts` | Booking emails (and the sender used by outreach) |
 | `lib/site-gate.ts`, `proxy.ts` | Live or sandbox (`IS_LIVE`), and refreshing admin sign-in |
 | `lib/supabase/`, `lib/booking.ts`, `lib/staff.ts`, `lib/admin-data.ts` | Database access |
 | `app/tasks/` | Tess's task board at `/tasks` (rebuilt from DoneNow): its own simple password (`TASKS_PASSWORD`), not the staff sign-in; `lib/tasks.ts`, `lib/tasks-access.ts` |
