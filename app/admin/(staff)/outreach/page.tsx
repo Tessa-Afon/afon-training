@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
-import { DAILY_LIMIT, NOT_SET_UP, SENDS_FOR_REAL, STATUSES, loadStreams, sentToday } from "@/lib/outreach";
+import { DAILY_LIMIT, NOT_SET_UP, SENDS_FOR_REAL, STAGES, STATUSES, loadStreams, sentToday, type Stage } from "@/lib/outreach";
 
 type Props = { searchParams: Promise<{ notice?: string }> };
 
@@ -21,8 +21,9 @@ export default async function OutreachPage({ searchParams }: Props) {
         <div>
           <h1>Outreach</h1>
           <p className="form-note">
-            Emails to training hubs, practices and trainers, in Tess&apos;s name. Approve the wording, add contacts, then
-            send a batch each day. Sent today: {today} of {DAILY_LIMIT}.
+            Emails to training hubs, practices and trainers, in Tess&apos;s name. Source first, check, then email: add
+            research, confirm each email (or move them to the phone list), approve the wording, then send a batch each
+            day. Sent today: {today} of {DAILY_LIMIT}.
           </p>
         </div>
       </div>
@@ -45,6 +46,14 @@ export default async function OutreachPage({ searchParams }: Props) {
               <p className="admin-card-when">{s.who}</p>
               <ul className="admin-flags">
                 <li className={s.due ? "flag-new" : undefined}>{s.due} due an email now</li>
+                {s.total > 0 && (
+                  <li>
+                    {(Object.keys(STAGES) as Stage[])
+                      .filter((k) => s.stages[k])
+                      .map((k) => `${s.stages[k]} ${STAGES[k].toLowerCase()}`)
+                      .join(", ")}
+                  </li>
+                )}
                 <li>
                   {s.total} on the list
                   {s.total > 0 &&

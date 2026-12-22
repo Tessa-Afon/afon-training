@@ -1,29 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
-import { compose, loadStream, loadStreamData, type Contact } from "@/lib/outreach";
+import { compose, loadStream, loadStreamData } from "@/lib/outreach";
 import { saveStep } from "../../../actions";
 
 type Props = { params: Promise<{ stream: string; position: string }>; searchParams: Promise<{ notice?: string }> };
 
 export const dynamic = "force-dynamic";
 
-const SAMPLE: Contact = {
-  id: "sample",
-  streamId: "",
+const SAMPLE = {
   organisation: "Northshire Training Hub",
   name: "Sam Taylor",
   email: "sam.taylor@example.nhs.uk",
-  phone: "",
-  website: "",
-  area: "",
-  legalForm: "public_body",
-  status: "to_contact",
-  notes: "",
-  source: "",
-  lastStep: 0,
-  lastSentAt: null,
-  createdAt: "",
 };
 
 /** Read or change one step's wording, with a preview of the finished email. */

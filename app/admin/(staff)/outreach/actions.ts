@@ -3,12 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sendEmailWithError } from "@/lib/email";
+import { parseResearch } from "@/lib/outreach-import";
+import { callable, checkPhones, describe as describePhones } from "@/lib/outreach-phones";
 import {
   BATCH_LIMIT,
-  CSV_COLUMNS,
   DAILY_LIMIT,
+  EMAIL_TYPES,
   LEGAL_FORMS,
+  NATIONS,
   NOT_SET_UP,
+  SECTORS,
+  STAGES,
   OUTREACH_FROM,
   SENDS_FOR_REAL,
   STATUSES,
@@ -16,7 +21,7 @@ import {
   dueNow,
   loadStream,
   loadStreamData,
-  parseContacts,
+  allContacts,
   sentToday,
   stepHash,
   tableMissing,
@@ -114,81 +119,286 @@ export async function withdrawStep(streamId: string, position: number) {
 
 /* ---------- Contacts ---------- */
 
-export async function addContacts(streamId: string, form: FormData) {
+export async function importContacts(streamId: string, form: FormData) {
   const staff = await requireEditor();
   await streamOr404(streamId);
   const back = `/admin/outreach/${streamId}/add`;
+  const checked = form.get("mode") === "checked";
   const source = String(form.get("source") ?? "").trim().slice(0, 200);
+  const nation = NATIONS.includes(String(form.get("nation")) as (typeof NATIONS)[number]) ? String(form.get("nation")) : "";
+  const sector = String(form.get("sector") ?? "") in SECTORS ? String(form.get("sector")) : "other";
+  const file = form.get("file");
   let text = String(form.get("rows") ?? "");
-  // One contact typed into the boxes counts as a single pasted row.
-  const one = String(form.get("email") ?? "").trim();
-  if (one) {
-    const q = (v: FormDataEntryValue | null) => `"${String(v ?? "").replaceAll('"', '""')}"`;
-    text = `${CSV_COLUMNS.join(",")}\n${CSV_COLUMNS.map((k) => q(form.get(k))).join(",")}`;
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 4_000_000) go(back, "That file is over 4 MB. Split it into smaller files.");
+    text = await file.text();
   }
-  const { rows, problems } = parseContacts(text);
+  const { rows, problems } = parseResearch(text, { nation, sector });
   if (rows.length === 0) go(back, problems.join(" ") || "Nothing to add.");
 
-  const [{ data: existing, error: e1 }, { data: unsubs, error: e2 }] = await Promise.all([
-    db().from("outreach_contacts").select("email").eq("stream_id", streamId),
+  const [existingRows, { data: unsubs, error: e2 }] = await Promise.all([
+    allContacts(streamId).catch((e) => {
+      if (tableMissing(e)) go(back, NOT_SET_UP);
+      throw e;
+    }),
     db().from("outreach_unsubscribes").select("email"),
   ]);
-  if (tableMissing(e1)) go(back, NOT_SET_UP);
-  if (e1 || e2) throw e1 ?? e2;
-  const have = new Set((existing ?? []).map((r) => String(r.email).toLowerCase()));
+  if (e2) throw e2;
   const gone = new Set((unsubs ?? []).map((r) => String(r.email).toLowerCase()));
-  const fresh = rows.filter((r) => !have.has(r.email) && !gone.has(r.email));
-  const already = rows.filter((r) => have.has(r.email)).length;
-  const blocked = rows.filter((r) => gone.has(r.email) && !have.has(r.email)).length;
-
-  if (fresh.length) {
-    const { error } = await db()
-      .from("outreach_contacts")
-      .insert(fresh.map((r) => ({ ...r, stream_id: streamId, source, created_by: staff.name })));
-    if (error) throw error;
-    await log(staff, "Outreach contacts added", `${fresh.length} to ${streamId}`);
+  const byCode = new Map<string, Record<string, unknown>>();
+  const byEmail = new Map<string, Record<string, unknown>>();
+  const byOrg = new Map<string, Record<string, unknown>>();
+  const orgKey = (o: string, p: string) => `${o.trim().toLowerCase()}|${p.replace(/\s/g, "").toLowerCase()}`;
+  for (const r of existingRows) {
+    if (r.org_code) byCode.set(r.org_code, r);
+    if (r.email) byEmail.set(r.email.toLowerCase(), r);
+    if (r.organisation) byOrg.set(orgKey(r.organisation, r.postcode), r);
   }
+
+  const now = new Date().toISOString();
+  const seenEmails = new Set<string>();
+  const inserts: Record<string, unknown>[] = [];
+  const updates = new Map<string, Record<string, unknown>>();
+  let blocked = 0;
+  for (const r of rows) {
+    if (r.email && gone.has(r.email)) {
+      blocked++;
+      continue;
+    }
+    const match =
+      (r.org_code && byCode.get(r.org_code)) || (r.email && byEmail.get(r.email)) || (r.organisation && byOrg.get(orgKey(r.organisation, r.postcode))) || null;
+    let email: string | null = r.email || null;
+    if (email && (seenEmails.has(email) || (byEmail.has(email) && byEmail.get(email) !== match))) {
+      r.notes = [r.notes, `Shares ${email} with another contact on this list`].filter(Boolean).join(". ");
+      email = null;
+    }
+    if (email) seenEmails.add(email);
+
+    const fields: Record<string, unknown> = {
+      sector: r.sector,
+      organisation: r.organisation,
+      name: r.name,
+      job_title: r.job_title,
+      email,
+      email_type: r.email_type,
+      email_source: r.email_source,
+      email_confidence: r.email_confidence,
+      email_checked_on: r.email_checked_on || null,
+      phone: r.phone,
+      mobile: r.mobile,
+      website: r.website,
+      address: r.address,
+      town: r.town,
+      postcode: r.postcode,
+      nation: r.nation,
+      area: r.area,
+      org_code: r.org_code,
+      code_type: r.code_type,
+      nhs_area: r.nhs_area,
+      sub_area: r.sub_area,
+      cluster_pcn: r.cluster_pcn,
+      training_hub: r.training_hub,
+      size: r.size_n,
+      size_unit: r.size_unit,
+      contract_type: r.contract_type,
+      legal_form: r.legal_form,
+      notes: r.notes,
+    };
+    const stage = checked
+      ? email && r.email_type !== "clinical"
+        ? "email_confirmed"
+        : r.phone || r.mobile
+          ? "phone"
+          : "set_aside"
+      : null;
+    const confirmation =
+      stage === "email_confirmed"
+        ? { confirmed_source: r.confirmed_source || r.email_source || source || "Checked import", confirmed_by: staff.name, confirmed_at: now }
+        : {};
+
+    if (match) {
+      // Fill in what the new file knows; never blank out what's there.
+      const merged: Record<string, unknown> = { ...match };
+      for (const [k, v] of Object.entries(fields)) if (v !== "" && v !== null && v !== "unknown") merged[k] = v;
+      if (merged.phone !== match.phone || merged.mobile !== match.mobile) merged.tps_checked_at = null;
+      merged.extra = { ...(match.extra as object), ...r.extra };
+      if (stage && match.last_step === 0) Object.assign(merged, { stage }, confirmation);
+      merged.updated_at = now;
+      updates.set(String(match.id), merged);
+    } else {
+      inserts.push({
+        ...fields,
+        extra: r.extra,
+        stream_id: streamId,
+        stage: stage ?? "sourced",
+        ...confirmation,
+        source,
+        created_by: staff.name,
+      });
+    }
+  }
+
+  for (let i = 0; i < inserts.length; i += 200) {
+    const { error } = await db().from("outreach_contacts").insert(inserts.slice(i, i + 200));
+    if (error) throw error;
+  }
+  const upd = [...updates.values()];
+  for (let i = 0; i < upd.length; i += 200) {
+    const { error } = await db().from("outreach_contacts").upsert(upd.slice(i, i + 200), { onConflict: "id" });
+    if (error) throw error;
+  }
+  await log(staff, checked ? "Outreach checked rows imported" : "Outreach research imported", `${streamId}: ${inserts.length} new, ${upd.length} updated`);
+
+  const phones = await checkPhones(7_000, streamId);
   const parts = [
-    `Added ${fresh.length} ${fresh.length === 1 ? "contact" : "contacts"}.`,
-    already && `${already} already on this list, left as they were.`,
-    blocked && `${blocked} unsubscribed before, so not added.`,
-    ...problems,
+    `${inserts.length} added${checked ? "" : " as Sourced (not checked)"}, ${upd.length} already here and updated.`,
+    blocked && `${blocked} unsubscribed before, so left out.`,
+    describePhones(phones),
+    ...problems.slice(0, 5),
+    problems.length > 5 && `…and ${problems.length - 5} more notes like these.`,
   ].filter(Boolean);
-  go(`/admin/outreach/${streamId}`, parts.join(" "));
+  go(`/admin/outreach/${streamId}${checked ? "" : "?stage=sourced"}`, parts.join(" "));
+}
+
+export async function checkPhonesNow(streamId: string) {
+  const staff = await requireEditor();
+  const r = await checkPhones(8_000, streamId);
+  await log(staff, "Outreach phone numbers checked", `${streamId}: ${r.checked}`);
+  go(`/admin/outreach/${streamId}`, describePhones(r));
+}
+
+/** Confirm (or change) the email address after checking it. */
+export async function confirmEmail(id: string, form: FormData) {
+  const staff = await requireEditor();
+  const c = await contactOr404(id);
+  const back = `/admin/outreach/${c.streamId}/contacts/${id}`;
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const where = String(form.get("confirmed_source") ?? "").trim().slice(0, 300);
+  const type = String(form.get("email_type") ?? "unknown");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) go(back, "That isn't an email address.");
+  if (!where) go(back, "Say where you confirmed it (e.g. the practice website's contact page).");
+  if (type === "clinical") go(back, "A clinical mailbox can't be used for marketing. Find a general or admin address, or move them to the phone list.");
+  const { error } = await db()
+    .from("outreach_contacts")
+    .update({
+      email,
+      email_type: type in EMAIL_TYPES ? type : "unknown",
+      stage: "email_confirmed",
+      confirmed_source: where,
+      confirmed_by: staff.name,
+      confirmed_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error?.code === "23505") go(back, `${email} is already on this list for another contact.`);
+  if (error) throw error;
+  await log(staff, "Outreach email confirmed", `${c.organisation}: ${email}`);
+  go(`/admin/outreach/${c.streamId}`, `Email confirmed for ${c.organisation || email}. They'll be in the next batch once the wording is approved.`);
+}
+
+export async function setStage(id: string, stage: string) {
+  const staff = await requireEditor();
+  const c = await contactOr404(id);
+  if (!(stage in STAGES) || stage === "email_confirmed") throw new Error("Bad stage");
+  const { error } = await db().from("outreach_contacts").update({ stage, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw error;
+  await log(staff, "Outreach contact moved", `${c.organisation}: ${STAGES[stage as keyof typeof STAGES]}`);
+  go(`/admin/outreach/${c.streamId}/contacts/${id}`, `Moved to ${STAGES[stage as keyof typeof STAGES]}.`);
+}
+
+export async function logCall(id: string, form: FormData) {
+  const staff = await requireEditor();
+  const c = await contactOr404(id);
+  const back = `/admin/outreach/${c.streamId}/contacts/${id}`;
+  const kind = String(form.get("kind") ?? "call");
+  if (["call", "text", "whatsapp"].includes(kind) && !callable(c))
+    go(back, "Check the number against TPS/CTPS first (it's not been checked in the last 28 days).");
+  const outcome = String(form.get("outcome") ?? "").trim().slice(0, 200);
+  const notes = String(form.get("notes") ?? "").trim().slice(0, 4000);
+  const { error } = await db().from("outreach_calls").insert({ contact_id: id, by_name: staff.name, kind, outcome, notes });
+  if (error) throw error;
+  const status = String(form.get("status") ?? "");
+  if (status in STATUSES && status !== c.status) {
+    await db().from("outreach_contacts").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (status === "unsubscribed" && c.email) await unsubscribe(c.email, `Asked on a call (${staff.name})`);
+  }
+  await log(staff, "Outreach call logged", `${c.organisation}: ${kind} ${outcome}`);
+  go(back, "Logged.");
+}
+
+export async function recheckContact(id: string) {
+  await requireEditor();
+  const c = await contactOr404(id);
+  await db().from("outreach_contacts").update({ tps_checked_at: null }).eq("id", id);
+  const r = await checkPhones(6_000, c.streamId);
+  const still = await db().from("outreach_contacts").select("id").eq("id", id).maybeSingle();
+  if (!still.data) go(`/admin/outreach/${c.streamId}`, `${c.organisation}: number registered with TPS/CTPS, and no other way to reach them, so removed.`);
+  go(`/admin/outreach/${c.streamId}/contacts/${id}`, describePhones(r));
+}
+
+async function contactOr404(id: string) {
+  const { data, error } = await db().from("outreach_contacts").select("*").eq("id", id).single();
+  if (error) throw error;
+  return toContact(data);
 }
 
 export async function updateContact(id: string, form: FormData) {
   const staff = await requireEditor();
-  const { data, error: e1 } = await db().from("outreach_contacts").select("*").eq("id", id).single();
-  if (e1) throw e1;
-  const c = toContact(data);
+  const c = await contactOr404(id);
   const status = String(form.get("status"));
   const legal = String(form.get("legal_form"));
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = String(form.get("email") ?? "").trim().toLowerCase() || null;
   const back = `/admin/outreach/${c.streamId}/contacts/${id}`;
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) go(back, "That isn't an email address.");
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) go(back, "That isn't an email address.");
   if (!(status in STATUSES) || !(legal in LEGAL_FORMS)) throw new Error("Bad value");
   const text = (k: string, max = 300) => String(form.get(k) ?? "").trim().slice(0, max);
+  const pick = <T extends object>(k: string, list: T, fallback: string) => (String(form.get(k)) in list ? String(form.get(k)) : fallback);
+  const phone = text("phone", 60);
+  const mobile = text("mobile", 60);
+  const emailChanged = email !== c.email;
+  const size = Number(text("size", 12).replace(/,/g, ""));
   const { error } = await db()
     .from("outreach_contacts")
     .update({
+      sector: pick("sector", SECTORS, c.sector),
       organisation: text("organisation"),
       name: text("name"),
+      job_title: text("job_title"),
       email,
-      phone: text("phone", 60),
+      email_type: pick("email_type", EMAIL_TYPES, c.emailType),
+      phone,
+      mobile,
       website: text("website"),
+      address: text("address", 500),
+      town: text("town"),
+      postcode: text("postcode", 12),
+      nation: NATIONS.includes(text("nation") as (typeof NATIONS)[number]) ? text("nation") : "",
       area: text("area"),
+      org_code: text("org_code", 40),
+      code_type: text("code_type", 60),
+      nhs_area: text("nhs_area"),
+      sub_area: text("sub_area"),
+      cluster_pcn: text("cluster_pcn"),
+      training_hub: text("training_hub"),
+      size: text("size") && Number.isFinite(size) ? Math.round(size) : null,
+      size_unit: text("size_unit", 30),
+      contract_type: text("contract_type", 60),
       legal_form: legal,
       status,
       notes: text("notes", 4000),
+      // A changed address must be confirmed again before it's emailed.
+      ...(emailChanged && c.stage === "email_confirmed" ? { stage: "sourced", confirmed_at: null, confirmed_source: "", confirmed_by: "" } : {}),
+      ...(phone !== c.phone || mobile !== c.mobile ? { tps_checked_at: null } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);
   if (error?.code === "23505") go(back, `${email} is already on this list.`);
   if (error) throw error;
-  if (status === "unsubscribed") await unsubscribe(email, `Marked by ${staff.name}`);
+  if (status === "unsubscribed" && email) await unsubscribe(email, `Marked by ${staff.name}`);
   await log(staff, "Outreach contact changed", `${c.organisation || c.email}: ${STATUSES[status as keyof typeof STATUSES]}`);
-  go(`/admin/outreach/${c.streamId}`, `Saved: ${c.organisation || email}.`);
+  const phoneNote = phone !== c.phone || mobile !== c.mobile ? ` ${describePhones(await checkPhones(5_000, c.streamId))}` : "";
+  const emailNote = emailChanged && c.stage === "email_confirmed" ? " The email changed, so it needs confirming again." : "";
+  go(back, `Saved.${emailNote}${phoneNote}`);
 }
 
 export async function removeContact(id: string) {

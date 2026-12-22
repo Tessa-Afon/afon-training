@@ -458,3 +458,10 @@ section.band-tight { padding-block: 8px clamp(56px, 8vw, 96px); }
 .outreach-preview { white-space: pre-wrap; font: 0.92rem/1.5 var(--font-body); background: #FBF8FB; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 0; overflow-wrap: anywhere; }
 .outreach-pick td:first-child { width: 2.5em; }
 .outreach-pick input { width: 18px; height: 18px; }
+.outreach-radio { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 !important; }
+.outreach-radio input { margin-top: 5px; }
+fieldset.field { border: 0; padding: 0; margin: 0; }
+.outreach-dl { margin: 0; display: grid; gap: 4px; font-size: 0.92rem; }
+.outreach-dl div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px; }
+.outreach-dl dt { color: var(--ink-soft); }
+.outreach-dl dd { margin: 0; overflow-wrap: anywhere; }

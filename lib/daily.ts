@@ -3,7 +3,9 @@
 //   1. asks FreeAgent about every invoice not yet settled, and marks
 //      bookings paid;
 //   2. emails bookers whose course is 3 weeks away or less and who still
-//      owe us attendee names (once per booking).
+//      owe us attendee names (once per booking);
+//   3. checks Outreach phone numbers against TPS/CTPS: new ones, and those
+//      on the phone list every 28 days (lib/outreach-phones.ts).
 import { findCourse, formatTimeRange } from "./courses";
 import { ukToday } from "./availability";
 import { db } from "./supabase/admin";
@@ -11,6 +13,8 @@ import { attendeeLines, type Booking } from "./admin-data";
 import { EMAIL_CONFIGURED, namesReminderEmail, sendEmail } from "./email";
 import { isConnected, recordSync } from "./freeagent";
 import { refreshAll } from "./invoicing";
+import { checkPhones, describe as describePhones } from "./outreach-phones";
+import { TPS_CONFIGURED } from "./tps";
 
 export const NAMES_REMINDER_DAYS = 21;
 
@@ -91,6 +95,14 @@ export async function runDaily(): Promise<string> {
   }
   const names = await namesReminders(today);
   parts.push(`${names} attendee-names ${names === 1 ? "reminder" : "reminders"} sent`);
+  if (TPS_CONFIGURED) {
+    try {
+      parts.push(`Outreach phones: ${describePhones(await checkPhones(12_000)).replace(/\.$/, "")}`);
+    } catch (e) {
+      // No outreach tables yet, or a lookup problem: never stop the morning check.
+      parts.push(`Outreach phone check skipped (${e instanceof Error ? e.message : "error"})`);
+    }
+  }
   const result = parts.join("; ") + ".";
   if (await isConnected()) await recordSync(result);
   console.log("Morning check:", result);

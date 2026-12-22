@@ -1,4 +1,4 @@
--- Outreach (21 Dec 2026): Afon's own version of the Recept outreach in
+-- Outreach (21 Dec 2026; fields and stages 22 Dec 2026): Afon's own version of the Recept outreach in
 -- ControlNow, run by Chris from the admin area (Admin → Outreach). Three
 -- streams: training hubs, practices/PCNs/care providers, and trainers.
 -- Each stream has numbered steps (invitation, follow-up) whose wording an
@@ -32,15 +32,61 @@ create table if not exists public.outreach_steps (
   unique (stream_id, position)
 );
 
+-- One row per email address (or per organisation when there's no email
+-- yet). Flexible across GP, dental, pharmacy, care and other healthcare;
+-- the NHS and reference fields are optional and filled where known.
+--
+-- Stage (Peter, 22 Dec 2026: source first, check, then email):
+--   sourced          imported from research, not checked; never emailed
+--   email_confirmed  address checked against the organisation's own site or
+--                    a current official list; the only stage that sends
+--   phone            checked, but no confirmed email: call, text or WhatsApp
+--   set_aside        closed, merged or couldn't be verified
+--
+-- Phone numbers are checked against TPS/CTPS when added (Data Soap). A
+-- registered number is never stored; tps_checked_at drives the 28-day
+-- re-check.
 create table if not exists public.outreach_contacts (
   id uuid primary key default gen_random_uuid(),
   stream_id text not null references public.outreach_streams(id),
+  sector text not null default 'other'
+    check (sector in ('gp_practice', 'dental', 'pharmacy', 'care_home', 'home_care', 'pcn_federation', 'training_hub', 'health_board', 'other_healthcare', 'trainer', 'other')),
   organisation text not null default '',
   name text not null default '',
-  email text not null,
+  job_title text not null default '',
+  email text,
+  email_type text not null default 'unknown'
+    check (email_type in ('general', 'admin', 'manager', 'clinical', 'personal', 'unknown')),
+  email_source text not null default '',
+  email_confidence text not null default 'unknown'
+    check (email_confidence in ('high', 'medium', 'low', 'unknown')),
+  email_checked_on date,
+  stage text not null default 'sourced'
+    check (stage in ('sourced', 'email_confirmed', 'phone', 'set_aside')),
+  confirmed_source text not null default '',
+  confirmed_by text not null default '',
+  confirmed_at timestamptz,
   phone text not null default '',
+  mobile text not null default '',
+  tps_checked_at timestamptz,
   website text not null default '',
+  address text not null default '',
+  town text not null default '',
+  postcode text not null default '',
+  nation text not null default ''
+    check (nation in ('', 'England', 'Scotland', 'Wales', 'Northern Ireland')),
   area text not null default '',
+  -- Optional NHS and reference fields.
+  org_code text not null default '',
+  code_type text not null default '',
+  nhs_area text not null default '',
+  sub_area text not null default '',
+  cluster_pcn text not null default '',
+  training_hub text not null default '',
+  size integer,
+  size_unit text not null default '',
+  contract_type text not null default '',
+  extra jsonb not null default '{}'::jsonb,
   legal_form text not null default 'unknown'
     check (legal_form in ('company', 'llp', 'public_body', 'charity', 'partnership', 'sole_trader', 'unknown')),
   status text not null default 'to_contact'
@@ -53,11 +99,70 @@ create table if not exists public.outreach_contacts (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-create unique index if not exists outreach_contacts_stream_email_uidx on public.outreach_contacts (stream_id, lower(email));
+-- In case an earlier draft of this file (21 Dec) was already run: bring
+-- the contacts table up to date. Checks are added by the table above only.
+alter table public.outreach_contacts add column if not exists sector text default 'other';
+alter table public.outreach_contacts add column if not exists organisation text default '';
+alter table public.outreach_contacts add column if not exists name text default '';
+alter table public.outreach_contacts add column if not exists job_title text default '';
+alter table public.outreach_contacts add column if not exists email text;
+alter table public.outreach_contacts add column if not exists email_type text default 'unknown';
+alter table public.outreach_contacts add column if not exists email_source text default '';
+alter table public.outreach_contacts add column if not exists email_confidence text default 'unknown';
+alter table public.outreach_contacts add column if not exists email_checked_on date;
+alter table public.outreach_contacts add column if not exists stage text default 'sourced';
+alter table public.outreach_contacts add column if not exists confirmed_source text default '';
+alter table public.outreach_contacts add column if not exists confirmed_by text default '';
+alter table public.outreach_contacts add column if not exists confirmed_at timestamptz;
+alter table public.outreach_contacts add column if not exists phone text default '';
+alter table public.outreach_contacts add column if not exists mobile text default '';
+alter table public.outreach_contacts add column if not exists tps_checked_at timestamptz;
+alter table public.outreach_contacts add column if not exists website text default '';
+alter table public.outreach_contacts add column if not exists address text default '';
+alter table public.outreach_contacts add column if not exists town text default '';
+alter table public.outreach_contacts add column if not exists postcode text default '';
+alter table public.outreach_contacts add column if not exists nation text default '';
+alter table public.outreach_contacts add column if not exists area text default '';
+alter table public.outreach_contacts add column if not exists org_code text default '';
+alter table public.outreach_contacts add column if not exists code_type text default '';
+alter table public.outreach_contacts add column if not exists nhs_area text default '';
+alter table public.outreach_contacts add column if not exists sub_area text default '';
+alter table public.outreach_contacts add column if not exists cluster_pcn text default '';
+alter table public.outreach_contacts add column if not exists training_hub text default '';
+alter table public.outreach_contacts add column if not exists size integer;
+alter table public.outreach_contacts add column if not exists size_unit text default '';
+alter table public.outreach_contacts add column if not exists contract_type text default '';
+alter table public.outreach_contacts add column if not exists extra jsonb default '{}'::jsonb;
+alter table public.outreach_contacts add column if not exists legal_form text default 'unknown';
+alter table public.outreach_contacts add column if not exists status text default 'to_contact';
+alter table public.outreach_contacts add column if not exists notes text default '';
+alter table public.outreach_contacts add column if not exists source text default '';
+alter table public.outreach_contacts add column if not exists last_step integer default 0;
+alter table public.outreach_contacts add column if not exists last_sent_at timestamptz;
+alter table public.outreach_contacts add column if not exists created_by text default '';
+alter table public.outreach_contacts add column if not exists created_at timestamptz default now();
+alter table public.outreach_contacts add column if not exists updated_at timestamptz default now();
+alter table public.outreach_contacts alter column email drop not null;
+drop index if exists public.outreach_contacts_stream_email_uidx;
+create unique index if not exists outreach_contacts_stream_email_uidx
+  on public.outreach_contacts (stream_id, lower(email)) where email is not null;
+create index if not exists outreach_contacts_stream_code_idx on public.outreach_contacts (stream_id, org_code);
+
+-- Calls, texts and WhatsApp messages Chris logs against a contact.
+create table if not exists public.outreach_calls (
+  id uuid primary key default gen_random_uuid(),
+  contact_id uuid not null references public.outreach_contacts(id) on delete cascade,
+  at timestamptz not null default now(),
+  by_name text not null default '',
+  kind text not null default 'call' check (kind in ('call', 'text', 'whatsapp', 'email', 'other')),
+  outcome text not null default '',
+  notes text not null default ''
+);
+create index if not exists outreach_calls_contact_idx on public.outreach_calls (contact_id, at);
 
 create table if not exists public.outreach_sends (
   id uuid primary key default gen_random_uuid(),
-  contact_id uuid not null references public.outreach_contacts(id),
+  contact_id uuid not null references public.outreach_contacts(id) on delete cascade,
   step_id uuid references public.outreach_steps(id),
   email text not null,
   subject text not null default '',
@@ -80,7 +185,8 @@ alter table public.outreach_steps enable row level security;
 alter table public.outreach_contacts enable row level security;
 alter table public.outreach_sends enable row level security;
 alter table public.outreach_unsubscribes enable row level security;
-revoke all on public.outreach_streams, public.outreach_steps, public.outreach_contacts, public.outreach_sends, public.outreach_unsubscribes from anon, authenticated;
+alter table public.outreach_calls enable row level security;
+revoke all on public.outreach_streams, public.outreach_steps, public.outreach_contacts, public.outreach_sends, public.outreach_unsubscribes, public.outreach_calls from anon, authenticated;
 
 -- The three streams and their first wording (not approved).
 
