@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
+import { TPS_CONFIGURED } from "@/lib/tps";
 import { DAILY_LIMIT, NOT_SET_UP, SENDS_FOR_REAL, STAGES, STATUSES, loadStreams, sentToday, type Stage } from "@/lib/outreach";
 
 type Props = { searchParams: Promise<{ notice?: string }> };
@@ -24,6 +25,10 @@ export default async function OutreachPage({ searchParams }: Props) {
             Emails to training hubs, practices and trainers, in Tess&apos;s name. Source first, check, then email: add
             research, confirm each email (or move them to the phone list), approve the wording, then send a batch each
             day. Sent today: {today} of {DAILY_LIMIT}.
+          </p>
+          <p className="form-note">
+            TPS/CTPS phone checks:{" "}
+            {TPS_CONFIGURED ? <strong>on</strong> : <strong className="admin-overdue">off (DATASOAP_API_KEY not set on this site)</strong>}
           </p>
         </div>
       </div>
