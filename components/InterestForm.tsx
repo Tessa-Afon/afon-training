@@ -6,13 +6,29 @@ import { CONTACT_EMAIL } from "@/lib/site";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
+async function saveInterest(form: HTMLFormElement): Promise<boolean> {
+  const body = new URLSearchParams();
+  new FormData(form).forEach((v, k) => {
+    if (typeof v === "string") body.append(k, v);
+  });
+  try {
+    const res = await fetch("/api/interest", { method: "POST", body });
+    return res.ok && (await res.json()).ok === true;
+  } catch {
+    return false;
+  }
+}
+
 export default function InterestForm({ titles, initial }: { titles: string[]; initial: string }) {
   const [status, setStatus] = useState<Status>("idle");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("sending");
-    setStatus((await submitNetlifyForm(e.currentTarget)) ? "sent" : "error");
+    const form = e.currentTarget;
+    // Netlify Forms emails it as before; /api/interest saves it for the admin Course list.
+    const [netlify, saved] = await Promise.all([submitNetlifyForm(form), saveInterest(form)]);
+    setStatus(netlify || saved ? "sent" : "error");
   }
 
   if (status === "sent") {

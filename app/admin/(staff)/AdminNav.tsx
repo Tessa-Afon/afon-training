@@ -9,6 +9,7 @@ export default function AdminNav({ money, trainers, outreach, settings }: { mone
   const LINKS = [
     { href: "/admin", label: "Courses" },
     { href: "/admin/planner", label: "Planner" },
+    ...(trainers ? [{ href: "/admin/course-list", label: "Course list" }] : []),
     ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
     ...(money ? [{ href: "/admin/money", label: "Money owed" }] : []),
     ...(outreach ? [{ href: "/admin/outreach", label: "Outreach" }] : []),

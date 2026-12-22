@@ -269,3 +269,21 @@ so they aren't emailed until they've asked to hear from Afon.
    Netlify if the sender should be other than
    `Tess Clarke, Afon Training <tessa@afontraining.co.uk>`.
 
+## 11. Course list and registered interest
+
+**Admin → Course list** (owner and admin, 22 Dec 2026) shows every course
+on the website's All courses page (`lib/catalogue.ts`): whether it has
+dates, the suggested trainer, and how many people have registered
+interest. Each course opens to show who's interested (with a status, and
+an "email all" Bcc link for those not yet told about dates) and **Add
+dates**, which records the dates Chris wants. Course dates still live in
+the site code (`lib/courses.ts`), so requested dates go on the website when
+Claude is asked to "add the requested dates"; then press "It's on".
+
+Register your interest forms now also save to the database
+(`/api/interest`) as well as going to Netlify Forms.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0008_course_interest.sql` on the sandbox project
+   (and on live when this goes live). Two empty tables; safe to run twice.
+
