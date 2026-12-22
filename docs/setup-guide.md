@@ -84,6 +84,8 @@ scoped to **Branch deploys**; live values to **Production**.
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase secret key (reads every booking: secret) |
 | `RESEND_API_KEY` | Booking emails |
 | `EMAIL_FROM` | Optional: a different sender |
+| `DATASOAP_API_KEY` | Admin → Outreach: TPS/CTPS checks on phone numbers (Data Soap, pay as you go) |
+| `OUTREACH_FROM` | Optional: a different sender for Admin → Outreach (default Tess at tessa@afontraining.co.uk) |
 | `SITE_URL` | Optional: worked out from Netlify's own address if unset |
 | `TASKS_PASSWORD`, `TASKS_OWNER_EMAIL` | Tess's task board at `/tasks`: its password (all contexts), and optionally whose board it is (default tessa@afontraining.co.uk) |
 | `FREEAGENT_CLIENT_ID`, `FREEAGENT_CLIENT_SECRET`, `FREEAGENT_ENV`, `CRON_SECRET` | Phase 2 invoicing ([ADMIN_SETUP.md](ADMIN_SETUP.md), section 6, once that work is merged) |

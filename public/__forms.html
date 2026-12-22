@@ -2,7 +2,7 @@
 <!--
   Netlify Forms skeleton. Never shown to visitors: Netlify reads it at
   deploy time to learn each form's name and fields. Keep every field name
-  in step with components/ContactForm.tsx and components/BookingForm.tsx,
+  in step with components/ContactForm.tsx, components/BookingForm.tsx and components/InterestForm.tsx,
   or those fields are silently dropped.
 -->
 <html lang="en-GB">
@@ -39,6 +39,20 @@
       <textarea name="attendees"></textarea>
       <textarea name="notes"></textarea>
       <input name="payment-terms" type="checkbox">
+    </form>
+
+    <form name="interest" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="interest">
+      <input name="bot-field">
+      <input name="course">
+      <input name="name">
+      <input name="email" type="email">
+      <input name="organisation">
+      <input name="area">
+      <input name="places" type="number">
+      <input name="format">
+      <textarea name="notes"></textarea>
+      <input name="keep-informed" type="checkbox">
     </form>
   </body>
 </html>

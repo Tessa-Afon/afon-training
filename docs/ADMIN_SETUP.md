@@ -216,3 +216,56 @@ sign-in; trainer sign-ins are still set up as in step 5.
    page goes live (it only adds an empty table). Until it's run, the
    Trainers page shows only the trainers from the course list and the
    staff list, and Add trainer says the database isn't set up yet.
+
+## 10. Outreach
+
+Owner and admin can email training hubs, practices and care providers,
+and trainers from **Admin → Outreach** (added 21 Dec 2026). It works like
+the outreach in Peter's ControlNow: three lists, each with an invitation
+and a follow-up; each step's wording must be **approved** before it sends,
+and any change to it withdraws the approval. Contacts are pasted in from a
+spreadsheet (**Add contacts**), and **Send next batch** shows everyone due
+an email, ticked, with the first message in full. Emails go in Tess's name
+from tessa@afontraining.co.uk through Resend, with replies to Tess; every
+one carries the postal address, why they're getting it and an unsubscribe
+link (`/unsubscribe`, plus mail apps' one-click button via
+`/api/unsubscribe`). Unsubscribes are kept for good and checked before
+every send. Limits: 40 a batch, 100 a day.
+
+**Source first, check, then email** (Peter, 22 Dec 2026). Research files
+(any CSV; columns matched by name, anything else kept as extra detail) come
+in as **Sourced** and are never emailed. Each contact is then checked: open
+it, look at the website or current official list, and **Confirm email**
+(saying where it was confirmed), or **Move to phone list**. A finished
+checking batch can also be imported as "Checked rows". Only **Email
+confirmed** contacts are sent anything, and never at a clinical mailbox.
+
+**Phone numbers and TPS/CTPS.** Every number is checked against the
+Telephone Preference Service and Corporate TPS through Data Soap
+(datasoap.co.uk, pay as you go from about £0.001 a check) straight after an
+import, by **Check phone numbers**, and by the morning job. A registered
+number is removed; a contact with no other way to reach them isn't kept.
+Numbers on the phone list are re-checked every 28 days, and a call, text
+or WhatsApp can only be logged while the check is current. Texts and
+WhatsApp messages follow the same rules as email. Needs `DATASOAP_API_KEY`
+in Netlify (the API password from the Data Soap account profile); without
+it numbers are kept as "Not checked" and can't be logged as called.
+
+On the sandbox nothing goes to contacts: each email goes to the person
+pressing Send, with "[Sandbox test for …]" in the subject (5 at a time).
+
+Steps marked "Companies, LLPs, NHS and public bodies, charities only" skip
+partnerships, sole traders and anyone whose type isn't set. English GP
+partnerships count as individuals under the email marketing rules (PECR),
+so they aren't emailed until they've asked to hear from Afon.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0007_outreach.sql` on the sandbox project (and on
+   the live project when outreach goes live). It adds six empty tables and
+   the three lists with their first wording, not yet approved. Safe to run
+   twice. Until it's run, Outreach says the database isn't set up yet.
+2. **Before going live:** the full course list (`/course-list`) must be
+   live, because the emails link to it; and `OUTREACH_FROM` can be set in
+   Netlify if the sender should be other than
+   `Tess Clarke, Afon Training <tessa@afontraining.co.uk>`.
+

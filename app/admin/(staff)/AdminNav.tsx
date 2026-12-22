@@ -3,14 +3,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // Courses (the cards), the planner, and for those allowed Trainers, Money
-// owed and Settings, with the current one highlighted.
-export default function AdminNav({ money, trainers, settings }: { money: boolean; trainers: boolean; settings: boolean }) {
+// owed, Outreach and Settings, with the current one highlighted.
+export default function AdminNav({ money, trainers, outreach, settings }: { money: boolean; trainers: boolean; outreach: boolean; settings: boolean }) {
   const path = usePathname();
   const LINKS = [
     { href: "/admin", label: "Courses" },
     { href: "/admin/planner", label: "Planner" },
     ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
     ...(money ? [{ href: "/admin/money", label: "Money owed" }] : []),
+    ...(outreach ? [{ href: "/admin/outreach", label: "Outreach" }] : []),
     ...(settings ? [{ href: "/admin/settings", label: "Settings" }] : []),
   ];
   const current = LINKS.slice(1).find((l) => path.startsWith(l.href))?.href ?? "/admin";
