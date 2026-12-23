@@ -11,6 +11,8 @@
 //   FREEAGENT_ENV: "sandbox" (default) or "live".
 //   FREEAGENT_API_BASE: only for testing against a stand-in server.
 import { db } from "./supabase/admin";
+import { EMAIL_CONFIGURED, sendEmailWithError } from "./email";
+import { BOOKINGS_EMAIL } from "./site";
 
 const CLIENT_ID = process.env.FREEAGENT_CLIENT_ID;
 const CLIENT_SECRET = process.env.FREEAGENT_CLIENT_SECRET;
@@ -300,11 +302,34 @@ export async function markInvoiceSent(url: string): Promise<void> {
   await request("PUT", `${url}/transitions/mark_as_sent`);
 }
 
-export type EmailContent = { to: string; subject: string; body: string };
+export type EmailContent = { to: string; subject: string; body: string; filename: string };
 
-/** FreeAgent emails the invoice itself, with the PDF attached. */
+/** Sends an invoice or credit note from bookings@afontraining.co.uk through
+ *  Resend, with FreeAgent's PDF attached (23 Dec 2026). FreeAgent's own
+ *  send_email refuses unless its sender address has been verified in
+ *  FreeAgent (seen on Recept's account, Dec 2026), so it's only the
+ *  fallback when Resend isn't set up. */
+async function sendWithPdf(url: string, email: EmailContent, kind: "invoice" | "credit_note"): Promise<void> {
+  if (!EMAIL_CONFIGURED) {
+    const { filename: _f, ...rest } = email;
+    void _f;
+    await request("POST", `${url}/send_email`, { [kind]: { email: rest } });
+    return;
+  }
+  const { pdf } = await request<{ pdf: { content: string } }>("GET", `${url}/pdf`);
+  const error = await sendEmailWithError({
+    to: email.to,
+    bcc: BOOKINGS_EMAIL,
+    subject: email.subject,
+    text: email.body,
+    replyTo: BOOKINGS_EMAIL,
+    attachments: [{ filename: email.filename, content: pdf.content }],
+  });
+  if (error) throw new Error(error);
+}
+
 export async function emailInvoice(url: string, email: EmailContent): Promise<void> {
-  await request("POST", `${url}/send_email`, { invoice: { email } });
+  await sendWithPdf(url, email, "invoice");
 }
 
 export async function getInvoice(url: string): Promise<FaInvoice> {
@@ -341,7 +366,7 @@ export async function markCreditNoteSent(url: string): Promise<void> {
 }
 
 export async function emailCreditNote(url: string, email: EmailContent): Promise<void> {
-  await request("POST", `${url}/send_email`, { credit_note: { email } });
+  await sendWithPdf(url, email, "credit_note");
 }
 
 export async function getCreditNote(url: string): Promise<FaCreditNote> {

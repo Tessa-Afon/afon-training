@@ -119,7 +119,7 @@ sandbox; nothing to set.
 | Netlify Forms | Contact form copies (field list in `public/__forms.html`) | Netlify → Forms (100 a month on free) |
 | Resend | Booking acknowledgements and alerts | resend.com, `send.` and `resend._domainkey` DNS records |
 | Supabase Auth SMTP | Staff invitation and password emails through Resend | Supabase → Authentication → Emails |
-| FreeAgent | Phase 2: raising invoices, marking paid, chasing | dev.freeagent.com app, redirect `/admin/freeagent/callback` |
+| FreeAgent | Phase 2: raising invoices, marking paid, chasing (the site emails them itself through Resend, with FreeAgent's PDF) | dev.freeagent.com app, redirect `/admin/freeagent/callback` (sandbox and live addresses) |
 | ProTrainings | Online course video and links | `components/ProTrainings.tsx` |
 
 ## Open setup steps
