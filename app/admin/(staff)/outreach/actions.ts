@@ -42,6 +42,12 @@ async function log(staff: Staff, action: string, detail: string) {
   if (error) console.error("Activity log failed", error);
 }
 
+/** A safe "come back here" path from a form (only outreach pages). */
+function backTo(form: FormData | null, fallback: string): string {
+  const b = String(form?.get("back") ?? "");
+  return /^\/admin\/outreach(\/[\w-]*)*$/.test(b) ? b : fallback;
+}
+
 async function streamOr404(id: string) {
   const s = await loadStream(id);
   if (!s) go("/admin/outreach", NOT_SET_UP);
@@ -271,7 +277,8 @@ export async function checkPhonesNow(streamId: string) {
 export async function confirmEmail(id: string, form: FormData) {
   const staff = await requireEditor();
   const c = await contactOr404(id);
-  const back = `/admin/outreach/${c.streamId}/contacts/${id}`;
+  const back = backTo(form, `/admin/outreach/${c.streamId}/contacts/${id}`);
+  const done = backTo(form, `/admin/outreach/${c.streamId}`);
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const where = String(form.get("confirmed_source") ?? "").trim().slice(0, 300);
   const type = String(form.get("email_type") ?? "unknown");
@@ -293,17 +300,36 @@ export async function confirmEmail(id: string, form: FormData) {
   if (error?.code === "23505") go(back, `${email} is already on this list for another contact.`);
   if (error) throw error;
   await log(staff, "Outreach email confirmed", `${c.organisation}: ${email}`);
-  go(`/admin/outreach/${c.streamId}`, `Email confirmed for ${c.organisation || email}. They'll be in the next batch once the wording is approved.`);
+  go(done, `Email confirmed for ${c.organisation || email}. They'll be in the next batch once the wording is approved.`);
 }
 
-export async function setStage(id: string, stage: string) {
+export async function setStage(id: string, stage: string, back?: string | FormData) {
   const staff = await requireEditor();
   const c = await contactOr404(id);
   if (!(stage in STAGES) || stage === "email_confirmed") throw new Error("Bad stage");
   const { error } = await db().from("outreach_contacts").update({ stage, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
   await log(staff, "Outreach contact moved", `${c.organisation}: ${STAGES[stage as keyof typeof STAGES]}`);
-  go(`/admin/outreach/${c.streamId}/contacts/${id}`, `Moved to ${STAGES[stage as keyof typeof STAGES]}.`);
+  const where = back === "/admin/outreach" ? back : `/admin/outreach/${c.streamId}/contacts/${id}`;
+  go(where, `${c.organisation || "Contact"} moved to ${STAGES[stage as keyof typeof STAGES]}.`);
+}
+
+/** Today page: record what happened after an email (reply, interest, bounce…). */
+export async function setStatus(id: string, status: string) {
+  const staff = await requireEditor();
+  const c = await contactOr404(id);
+  if (!(status in STATUSES)) throw new Error("Bad status");
+  const label = STATUSES[status as keyof typeof STATUSES];
+  if (status === "unsubscribed") {
+    if (c.email) await unsubscribe(c.email, `Asked by reply (recorded by ${staff.name})`);
+    else await db().from("outreach_contacts").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+  } else {
+    const { error } = await db().from("outreach_contacts").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) throw error;
+  }
+  await log(staff, "Outreach status set", `${c.organisation || c.email}: ${label}`);
+  const next = ["replied", "interested"].includes(status) ? " Open them to add a note of what they said." : "";
+  go("/admin/outreach", `${c.organisation || c.email}: ${label}. No more emails will go to them.${next}`);
 }
 
 export async function logCall(id: string, form: FormData) {

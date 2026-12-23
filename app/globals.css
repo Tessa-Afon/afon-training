@@ -465,3 +465,10 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .outreach-dl div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px; }
 .outreach-dl dt { color: var(--ink-soft); }
 .outreach-dl dd { margin: 0; overflow-wrap: anywhere; }
+/* Outreach Today */
+.today-step { border-top: 1px solid var(--line); padding-top: 18px; }
+.today-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.today-list > li { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
+.today-email { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.today-done { margin: 0; color: #1F5E3A; font-weight: 500; }
+.today-list .admin-inline-form input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; min-width: 0; width: 18em; max-width: 100%; }

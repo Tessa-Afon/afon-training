@@ -251,6 +251,15 @@ WhatsApp messages follow the same rules as email. Needs `DATASOAP_API_KEY`
 in Netlify (the API password from the Data Soap account profile); without
 it numbers are kept as "Not checked" and can't be logged as called.
 
+**Today** (23 Dec 2026). Admin → Outreach opens on one page that lists
+today's jobs across every list, in order: 1. record replies (find the
+sender, press Replied, Interested, Not interested, Bounced or Unsubscribe;
+any of these stops further emails), 2. check emails (best-researched first,
+with the website and a search link; "It's right" needs where it was seen,
+or move them to the phone list), 3. send each list's batch (or a note that
+the wording needs approving), 4. calls with a current TPS/CTPS check. Each
+step says when it's done. The lists sit underneath (`lib/outreach-today.ts`).
+
 On the sandbox nothing goes to contacts: each email goes to the person
 pressing Send, with "[Sandbox test for …]" in the subject (5 at a time).
 
