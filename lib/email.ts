@@ -17,9 +17,12 @@ type Message = {
   subject: string;
   text: string;
   replyTo?: string | string[];
+  bcc?: string | string[];
   /** Defaults to the bookings sender. */
   from?: string;
   headers?: Record<string, string>;
+  /** Files to attach; content is base64. */
+  attachments?: { filename: string; content: string }[];
 };
 
 /** Sends one email. Returns false (and logs) rather than throwing, so a
@@ -44,9 +47,11 @@ export async function sendEmailWithError(m: Message): Promise<string | null> {
         subject: m.subject,
         text: m.text,
         reply_to: m.replyTo ?? BOOKING_TEAM,
+        ...(m.bcc ? { bcc: Array.isArray(m.bcc) ? m.bcc : [m.bcc] } : {}),
         ...(m.headers ? { headers: m.headers } : {}),
+        ...(m.attachments?.length ? { attachments: m.attachments } : {}),
       }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(m.attachments?.length ? 20_000 : 10_000),
       cache: "no-store",
     });
     if (res.ok) return null;

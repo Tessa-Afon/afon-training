@@ -135,6 +135,31 @@ The morning check (marks paid invoices, asks for missing attendee names 3
 weeks before a course) runs by itself at 6am UTC on the live site only.
 On the sandbox, use **Settings → Run the morning check now**.
 
+**How invoices are emailed** (23 Dec 2026). The site emails each invoice,
+credit note and reminder itself, from bookings@afontraining.co.uk through
+Resend, with FreeAgent's PDF attached and a copy to bookings@. Replies go
+to bookings@. FreeAgent still marks the invoice as sent and tracks payment.
+(FreeAgent's own "send email" refuses until its sender address is verified
+in FreeAgent, so it's only used when Resend isn't set up.)
+
+**Going live with invoicing** (at go-live, after the sandbox is tested):
+
+1. At [dev.freeagent.com](https://dev.freeagent.com), open the
+   `Afon Training admin` app and add the live redirect URI:
+   `https://www.afontraining.co.uk/admin/freeagent/callback`.
+2. In Netlify → Site configuration → Environment variables, for the
+   **Production** context: `FREEAGENT_CLIENT_ID` and
+   `FREEAGENT_CLIENT_SECRET` (the same values as the sandbox), and
+   `FREEAGENT_ENV` = `live`. Then redeploy the live site.
+3. In the **live** Supabase project's Table Editor, check there's an
+   `invoices` table. If not, run `0002_invoicing.sql` there once (it isn't
+   written to be run twice).
+4. Sign in to the live admin area as the owner, **Settings → Connect
+   FreeAgent**, and sign in to Tess's real FreeAgent account (not the
+   sandbox company) and approve.
+5. Raise one invoice on a test booking made out to Peter, check the email
+   and PDF arrive, then cancel it with a credit note.
+
 When the real FreeAgent account starts: create a second FreeAgent app (or
 add the live redirect URI), set `FREEAGENT_ENV` to `live` and the live
 client ID and secret for **Production**, redeploy, and connect again from
