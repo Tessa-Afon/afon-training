@@ -359,3 +359,13 @@ page shows how much is stored, and warns past 800 MB.
    on live at go-live). It adds five empty tables, two share columns on
    trainers, and the private `afon-files` bucket. Safe to run twice.
    Needs 0006 and 0009 first.
+
+**Course packs** (owner and admin edit; trainers read). **Admin → Course
+packs** lists every course on the course list with its pack's stage
+(Draft, Ready for review, Approved), version, files, what it still needs
+(outline, slides, trainer notes) and review date. A pack page takes
+uploads (outline, slides, trainer notes, handouts, sources, assessment;
+"Replaces" keeps the old file as an older version) and web sources. **Approve**
+needs the outline, slides and trainer notes, records who approved it and
+sets the review a year on; **Back to draft** to change it. A trainer signed
+off for the course sees the pack (with a warning if it's still a draft).

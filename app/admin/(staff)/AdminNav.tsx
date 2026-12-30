@@ -13,6 +13,7 @@ export default function AdminNav({ money, trainers, outreach, settings }: { mone
     { href: "/admin/hub", label: "Trainer hub" },
     ...(trainers ? [{ href: "/admin/course-list", label: "Course list" }] : []),
     ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
+    ...(trainers ? [{ href: "/admin/packs", label: "Course packs" }] : []),
     ...(money ? [{ href: "/admin/customers", label: "Customers" }] : []),
     ...(money ? [{ href: "/admin/money", label: "Money owed" }] : []),
     ...(outreach ? [{ href: "/admin/outreach", label: "Outreach" }] : []),
