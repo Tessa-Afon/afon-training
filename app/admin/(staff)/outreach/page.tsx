@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
 import { TPS_CONFIGURED } from "@/lib/tps";
 import { CONFIDENCE, DAILY_LIMIT, EMAIL_TYPES, NOT_SET_UP, SENDS_FOR_REAL, STATUSES, sentToday } from "@/lib/outreach";
 import { BATCH_SIZE, loadMarket, loadMarkets, type Market } from "@/lib/marketing";
 import { findContacts, searchLink, type TodayContact } from "@/lib/outreach-today";
-import { REPLIES_ON, openReplies, recentAutomatic, type OpenReply } from "@/lib/outreach-replies";
+import { REPLIES_ON, openReplies, recentAutomatic } from "@/lib/outreach-replies";
 import { SourcePicker } from "./SourcePicker";
-import { confirmEmail, handleReply, setStage, setStatus, startBatch } from "./actions";
+import { confirmEmail, setStage, setStatus, startBatch } from "./actions";
+import ReplyCard from "./ReplyCard";
 
 type Props = { searchParams: Promise<{ notice?: string; find?: string; market?: string }> };
 
@@ -32,37 +33,6 @@ function StatusButtons({ c }: { c: TodayContact }) {
   );
 }
 
-/** One reply the site received, with what it means. */
-function ReplyCard({ r, back }: { r: OpenReply; back: string }) {
-  const pick = [
-    ["interested", "Interested", "btn-primary"],
-    ["replied", "Noted, nothing more", "btn-secondary"],
-    ["not_interested", "Not interested", "btn-secondary"],
-    ["unsubscribed", "Unsubscribe", "btn-secondary"],
-    ["ignore", "Nothing to do", "btn-secondary"],
-  ] as const;
-  return (
-    <li className="today-reply today-anchor" id={`r-${r.id}`}>
-      <div>
-        <strong>{r.contact ? <Link href={contactLink(r.contact)}>{r.contact.organisation || r.contact.email}</Link> : r.fromName || r.fromEmail}</strong>{" "}
-        <span className="form-note">
-          {r.fromName ? `${r.fromName} ` : ""}&lt;{r.fromEmail}&gt; · {day(r.receivedAt)}
-          {r.contact ? ` · ${r.contact.streamName}` : " · not matched to anyone on the lists"}
-        </span>
-        <p className="form-note"><strong>{r.subject}</strong></p>
-        <blockquote className="today-reply-text">{r.body || "(no text: open Tess's copy)"}</blockquote>
-      </div>
-      <div className="admin-actions">
-        {pick.map(([o, label, cls]) => (
-          <form key={o} action={handleReply.bind(null, r.id, o, back)}>
-            <button className={`btn btn-small ${cls}`}>{label}</button>
-          </form>
-        ))}
-      </div>
-    </li>
-  );
-}
-
 function Done({ children }: { children: React.ReactNode }) {
   return <p className="today-done">✓ {children}</p>;
 }
@@ -81,6 +51,8 @@ export default async function MarketingPage({ searchParams }: Props) {
   ]);
   // Replies are read by the site once REPLY_DOMAIN is set and 0011 is run.
   const reading = replies !== null;
+  // Replies from trainer research are shown on the Trainers page instead.
+  const sellingReplies = (replies ?? []).filter((r) => r.contact?.streamId !== "trainers");
   const room = SENDS_FOR_REAL ? Math.max(0, DAILY_LIMIT - sent) : DAILY_LIMIT;
 
   if (!markets) {
@@ -91,11 +63,12 @@ export default async function MarketingPage({ searchParams }: Props) {
       </>
     );
   }
-  const market = markets.find((m) => m.id === wanted) ?? markets[0];
+  // Trainer recruitment lives on the Trainers page, apart from Marketing (30 Dec 2026, Peter).
+  if (markets.some((m) => m.id === wanted && m.kind === "recruitment")) redirect("/admin/trainers#research");
+  const sales = markets.filter((m) => m.kind === "sales");
+  const market = sales.find((m) => m.id === wanted) ?? sales[0];
   const v = await loadMarket(market);
   const here = `/admin/outreach?market=${market.id}`;
-  const sales = markets.filter((m) => m.kind === "sales");
-  const recruiting = markets.filter((m) => m.kind === "recruitment");
   const tab = (m: Market) => (
     <Link key={m.id} href={`/admin/outreach?market=${m.id}`} className={`market-tab${m.id === market.id ? " market-tab-on" : ""}`} aria-current={m.id === market.id ? "page" : undefined}>
       {m.name}
@@ -129,14 +102,14 @@ export default async function MarketingPage({ searchParams }: Props) {
         {reading ? (
           <>
             <p className="form-note">
-              Replies arrive here by themselves, from every market. Read each one and press what it means; anyone who
+              Replies arrive here by themselves, from every market (trainers&apos; replies go to the Trainers page). Read each one and press what it means; anyone who
               replied gets no more emails. Out-of-office replies and &ldquo;please remove me&rdquo; are dealt with
               automatically.
             </p>
-            {replies.length ? (
+            {sellingReplies.length ? (
               <ul className="today-list">
-                {replies.map((r, i) => {
-                  const nextId = replies[i + 1]?.id ?? replies[i - 1]?.id;
+                {sellingReplies.map((r, i) => {
+                  const nextId = sellingReplies[i + 1]?.id ?? sellingReplies[i - 1]?.id;
                   return <ReplyCard key={r.id} r={r} back={nextId ? `${here}#r-${nextId}` : `${here}#replies`} />;
                 })}
               </ul>
@@ -190,8 +163,6 @@ export default async function MarketingPage({ searchParams }: Props) {
 
       <nav className="market-tabs" aria-label="Markets">
         {sales.map(tab)}
-        {recruiting.length > 0 && <span className="market-tabs-gap">Recruitment:</span>}
-        {recruiting.map(tab)}
       </nav>
 
       <section className="admin-section">
@@ -199,9 +170,6 @@ export default async function MarketingPage({ searchParams }: Props) {
           {market.name}
           {v.batch ? `: batch ${v.batch.number}` : ""}
         </h2>
-        {market.kind === "recruitment" && (
-          <p className="form-note">Recruiting trainers, not selling courses: these get the trainer invitation, never course emails.</p>
-        )}
         {!v.batchesOn ? (
           <p className="admin-warning">Batches need the 0012 database file run in the SQL editor first.</p>
         ) : !v.batch ? (
