@@ -217,13 +217,29 @@ sign-in; trainer sign-ins are still set up as in step 5.
    Trainers page shows only the trainers from the course list and the
    staff list, and Add trainer says the database isn't set up yet.
 
+**30 Dec 2026 (Peter): everything about trainers is on this one page,**
+kept apart from Research and Marketing:
+
+- **Add a trainer** (the form) or **Upload a list**: a CSV file, or rows
+  copied from a spreadsheet, with a header row. Name (or First name and
+  Surname) is needed; Email, Phone, Mobile and Notes are optional, and any
+  other column goes into their notes. Names already on the list are left
+  as they are.
+- **Your trainers:** the people already working for Afon.
+- **Trainer research** (at the foot): people being approached (the "New
+  trainers" list from 0012). Add research, the invitation wording and
+  sending are reached from here, and their replies show here, not in
+  Marketing. When someone agrees, **Agreed** adds them to Your trainers
+  and stops further invitations. No database change.
+
 ## 10. Research and Marketing (was Outreach)
 
 **30 Dec 2026 (Peter):** Outreach is split in two. **Admin → Research**
 shows the target markets (GP practices, training hubs, dental practices,
-care homes, other organisations, and new trainers kept apart as
-recruitment), with Add research, the list and its wording for each.
-**Admin → Marketing** shows replies at the top (from every market), then
+care homes, other organisations), with Add research, the list and its
+wording for each. New trainers are on the Trainers page instead (section 9).
+**Admin → Marketing** shows replies at the top (from every market except
+trainers), then
 one market at a time worked in **batches of 20**: 1. check the emails,
 2. send, 3. calls. The next 20 (best-researched first) can only be started
 when every contact in the batch is emailed, on the phone list, set aside

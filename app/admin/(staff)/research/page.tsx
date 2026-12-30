@@ -48,7 +48,6 @@ export default async function ResearchPage() {
     );
   };
   const sales = markets.filter((m) => m.kind === "sales");
-  const recruiting = markets.filter((m) => m.kind === "recruitment");
 
   return (
     <>
@@ -66,13 +65,7 @@ export default async function ResearchPage() {
         <h2>Markets</h2>
         <div className="admin-cards research-cards">{sales.map(card)}</div>
       </section>
-      {recruiting.length > 0 && (
-        <section className="admin-section">
-          <h2>Trainer recruitment</h2>
-          <p className="form-note">Trainers we might work with. They get the trainer invitation, never course emails.</p>
-          <div className="admin-cards research-cards">{recruiting.map(card)}</div>
-        </section>
-      )}
+      <p className="form-note">Finding new trainers is on the <Link href="/admin/trainers#research">Trainers</Link> page, kept apart from Marketing.</p>
       <p className="form-note admin-footnote">
         Research rules: use only addresses an organisation publishes itself (its website or an official directory), never
         bought lists or lists from Thornfields or anyone else. Clinical mailboxes are never used for marketing.

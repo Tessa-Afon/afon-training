@@ -16,8 +16,13 @@ export default function AdminNav({ money, trainers, outreach, settings }: { mone
     ...(outreach ? [{ href: "/admin/outreach", label: "Marketing" }] : []),
     ...(settings ? [{ href: "/admin/settings", label: "Settings" }] : []),
   ];
-  // A market's list, wording and contacts (/admin/outreach/<market>/…) belong to Research.
-  const here = /^\/admin\/outreach\/[^/]+/.test(path) ? "/admin/research" : path;
+  // A market's list, wording and contacts (/admin/outreach/<market>/…) belong
+  // to Research, except trainer research, which belongs to Trainers.
+  const here = /^\/admin\/outreach\/trainers(\/|$)/.test(path)
+    ? "/admin/trainers"
+    : /^\/admin\/outreach\/[^/]+/.test(path)
+      ? "/admin/research"
+      : path;
   const current = LINKS.slice(1).find((l) => here.startsWith(l.href))?.href ?? "/admin";
   return (
     <nav className="admin-nav" aria-label="Admin">
