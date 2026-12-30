@@ -85,3 +85,7 @@
 /* A little wider for the admin, so the header fits on one line and rows
  * have room on a laptop or desktop screen. */
 .admin .wrap { max-width: 1260px; }
+
+/* Names in tables that open a record look like links (Customers, people). */
+.admin .admin-table td a { color: var(--plum); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.admin .admin-table td a:hover { text-decoration-color: var(--plum); }
