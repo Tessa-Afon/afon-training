@@ -6,6 +6,7 @@ import { NOT_SET_UP } from "@/lib/customers";
 import { formatDate, formatPrice } from "@/lib/courses";
 import { ukToday } from "@/lib/availability";
 import { IS_LIVE } from "@/lib/site-gate";
+import { feedbackFor } from "@/lib/feedback";
 import { addPerson, bringInNames, issueNow, mark, markRestAttended, reopen, resendCertificate, verifyRegister } from "../actions";
 
 type Props = { params: Promise<{ course: string }>; searchParams: Promise<{ notice?: string }> };
@@ -27,6 +28,7 @@ export default async function RegisterPage({ params, searchParams }: Props) {
   const unmarked = (lines ?? []).filter((l) => l.status === "booked" && !l.verifiedAt).length;
   const toCheck = (lines ?? []).filter((l) => l.status !== "booked" && !l.verifiedAt).length;
   const checked = (lines ?? []).filter((l) => l.verifiedAt && l.status === "attended");
+  const fb = editor && lines ? await feedbackFor(course.key, course.date) : null;
 
   return (
     <>
@@ -176,6 +178,19 @@ export default async function RegisterPage({ params, searchParams }: Props) {
                     ))}
                 </ul>
               )}
+            </section>
+          )}
+
+          {fb && fb.count > 0 && (
+            <section className="admin-section today-step">
+              <h2>Feedback ({fb.count} of {checked.length})</h2>
+              <ul className="admin-flags">
+                {fb.overall !== null && <li>Overall: {fb.overall} out of 5</li>}
+                {fb.content !== null && <li>Content fit: {fb.content} out of 5</li>}
+                {fb.trainer !== null && <li>Trainer: {fb.trainer} out of 5</li>}
+                {fb.recommend !== null && <li>Would recommend: {fb.recommend}%</li>}
+              </ul>
+              {fb.comments.map((c, i) => <blockquote key={i} className="outreach-preview">{c.text}</blockquote>)}
             </section>
           )}
         </>
