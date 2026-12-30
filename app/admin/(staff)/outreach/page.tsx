@@ -104,7 +104,7 @@ export default async function OutreachPage({ searchParams }: Props) {
           </p>
         </div>
       </div>
-      {notice && <p className="admin-notice" role="status">{notice}</p>}
+      {notice && <p className="admin-notice today-notice" role="status">{notice}</p>}
       {!SENDS_FOR_REAL && (
         <p className="admin-warning">
           Sandbox: emails here never go to contacts. Each one comes to you instead, so you can see exactly what would be
@@ -116,7 +116,7 @@ export default async function OutreachPage({ searchParams }: Props) {
         <p className="admin-warning">{NOT_SET_UP}</p>
       ) : (
         <>
-          <section className="admin-section today-step">
+          <section id="step-1" className="admin-section today-step">
             <h2>1. {reading ? "Replies" : "Record replies"}</h2>
             {reading && (
               <>
@@ -199,7 +199,7 @@ export default async function OutreachPage({ searchParams }: Props) {
             ))}
           </section>
 
-          <section className="admin-section today-step">
+          <section id="step-2" className="admin-section today-step">
             <h2>2. Check emails before they&apos;re used</h2>
             <p className="form-note">
               Open the organisation&apos;s own website (or search for it) and look for this email address. Only press
@@ -231,13 +231,13 @@ export default async function OutreachPage({ searchParams }: Props) {
                       <form action={confirmEmail.bind(null, c.id)} className="admin-inline-form">
                         <input type="hidden" name="email" value={c.email ?? ""} />
                         <input type="hidden" name="email_type" value={c.emailType} />
-                        <input type="hidden" name="back" value="/admin/outreach" />
+                        <input type="hidden" name="back" value="/admin/outreach#step-2" />
                         <SourcePicker />
                         <button className="btn btn-primary btn-small">It&apos;s right</button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", "/admin/outreach")} formNoValidate>
+                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", "/admin/outreach#step-2")} formNoValidate>
                           Can&apos;t find it: phone list
                         </button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", "/admin/outreach")} formNoValidate>
+                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", "/admin/outreach#step-2")} formNoValidate>
                           Not for us: set aside
                         </button>
                       </form>
@@ -268,7 +268,7 @@ export default async function OutreachPage({ searchParams }: Props) {
             )}
           </section>
 
-          <section className="admin-section today-step">
+          <section id="step-3" className="admin-section today-step">
             <h2>3. Send today&apos;s emails</h2>
             <p className="form-note">
               Sent today: {today.sentToday} of {DAILY_LIMIT}. The send page shows every email before it goes; untick
@@ -305,7 +305,7 @@ export default async function OutreachPage({ searchParams }: Props) {
             )}
           </section>
 
-          <section className="admin-section today-step">
+          <section id="step-4" className="admin-section today-step">
             <h2>4. Calls, texts and WhatsApp</h2>
             {!TPS_CONFIGURED && (
               <p className="admin-warning">TPS/CTPS checks are off on this site, so no number can be called. Ask Peter.</p>
