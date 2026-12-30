@@ -5,7 +5,7 @@ import SitePage from "@/components/SitePage";
 import { CourseFacts } from "@/components/CourseCard";
 import BookingForm from "@/components/BookingForm";
 import { COURSES, findCourse, formatDate, formatPrice, formatTimeRange } from "@/lib/courses";
-import { paymentDueDate } from "@/lib/booking";
+import { paymentDueText } from "@/lib/booking";
 import { availabilityFor, isBookable, loadCounts, ukToday } from "@/lib/availability";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -33,7 +33,7 @@ export default async function BookCoursePage({ params }: Params) {
   // Full or closed: back to the course page, which says why.
   if (!isBookable(availability)) redirect(`/courses/${course.slug}`);
 
-  const due = paymentDueDate(course.date);
+  const paymentDue = paymentDueText(course.date, today);
 
   return (
     <SitePage current="courses">
@@ -64,7 +64,7 @@ export default async function BookCoursePage({ params }: Params) {
                 priceLabel: formatPrice(course.pricePerPerson),
                 maxPlaces: availability.capacity ?? course.maxAttendees,
                 placesLeft: availability.left,
-                paymentDueLabel: due > today ? formatDate(due) : null,
+                paymentDue,
               }}
             />
           </div>

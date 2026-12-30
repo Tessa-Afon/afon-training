@@ -3,7 +3,7 @@
 // reminders. Server only.
 import { findCourse, formatDate, formatPrice, formatTimeRange, type Course } from "./courses";
 import { ukToday } from "./availability";
-import { paymentDueDate } from "./booking";
+import { paymentDueDate, paymentTermsDays as termsFor } from "./booking";
 import { db } from "./supabase/admin";
 import { ADMIN_EMAIL, CONTACT_PHONE, SITE_NAME } from "./site";
 import type { Booking, InvoiceStatus } from "./admin-data";
@@ -151,9 +151,10 @@ ${ADMIN_EMAIL} · ${CONTACT_PHONE}`;
 
 const invoiceTo = (b: Booking) => b.invoice_email || b.email;
 
-/** Payment terms: due 6 weeks before the course, or on receipt if sooner. */
+/** Payment terms (Peter, 30 Dec 2026): 14 days after the invoice, or on
+ *  receipt when the course is less than two weeks away. */
 export function paymentTermsDays(courseDate: string, today = ukToday()): number {
-  return Math.max(0, daysBetween(today, paymentDueDate(courseDate)));
+  return termsFor(courseDate, today);
 }
 
 export type RaiseResult = {
@@ -194,7 +195,7 @@ export async function raiseInvoice(b: Booking, places: number, sendByEmail: bool
       places,
       amount: places * price,
       dated_on: today,
-      due_on: invoice.due_on ?? paymentDueDate(b.course_date),
+      due_on: invoice.due_on ?? paymentDueDate(b.course_date, today),
       status: invoice.status ?? "Draft",
       due_value: places * price,
     })
@@ -207,10 +208,11 @@ export async function raiseInvoice(b: Booking, places: number, sendByEmail: bool
   let emailed = false;
   let emailError: string | undefined;
   if (sendByEmail) {
-    const due = invoice.due_on ?? paymentDueDate(b.course_date);
+    const due = invoice.due_on ?? paymentDueDate(b.course_date, today);
     try {
       await emailInvoice(invoice.url, {
         to: invoiceTo(b),
+        filename: `Afon Training invoice ${invoice.reference ?? ""}.pdf`,
         subject: `Invoice ${invoice.reference}: ${b.course_title}, ${formatDate(b.course_date)} (${b.reference})`,
         body: `Dear ${b.contact_name},
 
@@ -284,6 +286,7 @@ export async function raiseCreditNote(b: Booking, places: number, sendByEmail: b
     try {
       await emailCreditNote(note.url, {
         to: invoiceTo(b),
+        filename: `Afon Training credit note ${note.reference ?? ""}.pdf`,
         subject: `Credit note ${note.reference}: ${b.course_title}, ${formatDate(b.course_date)} (${b.reference})`,
         body: `Dear ${b.contact_name},
 
@@ -375,12 +378,13 @@ export async function refreshAll(): Promise<{ checked: number; paid: string[]; f
   return { checked: rows.length, paid, failed };
 }
 
-/** A reminder for one unpaid invoice, sent by FreeAgent with the PDF. */
+/** A reminder for one unpaid invoice, with the PDF attached. */
 export async function sendReminder(row: InvoiceRow, b: Booking): Promise<void> {
   const today = ukToday();
   const late = row.due_on && row.due_on < today ? daysBetween(row.due_on, today) : 0;
   await emailInvoice(row.freeagent_url, {
     to: invoiceTo(b),
+    filename: `Afon Training invoice ${row.reference}.pdf`,
     subject: `Reminder: invoice ${row.reference} ${late > 0 ? "is overdue" : "is due"} (${b.course_title}, ${formatDate(b.course_date)})`,
     body: `Dear ${b.contact_name},
 
