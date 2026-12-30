@@ -278,6 +278,47 @@ so they aren't emailed until they've asked to hear from Afon.
    Netlify if the sender should be other than
    `Tess Clarke, Afon Training <tessa@afontraining.co.uk>`.
 
+### Replies read by the site (30 Dec 2026)
+
+Tess's Zoho mailbox can't be read by the site, so outreach emails carry a
+reply address on a subdomain Resend receives for us
+(`tess+<contact>@replies.afontraining.co.uk`, shown as "Tess Clarke, Afon
+Training"). Resend passes each reply to `/api/inbound`; the site keeps it,
+marks the contact Replied, adds it to their history and (live site only)
+forwards a copy to Tess to answer. Step 1 of Outreach: today then lists the
+actual replies with Interested / Noted / Not interested / Unsubscribe /
+Nothing to do. Out-of-office replies and short "please remove me" replies
+are dealt with automatically (listed under "Dealt with automatically").
+Tess's own email and Zoho are unchanged. Without `REPLY_DOMAIN` it works as
+before (replies to Tess, recorded by hand).
+
+Setting it up (once):
+1. **Database:** run `supabase/migrations/0011_outreach_replies.sql` in the
+   SQL editor (sandbox now; live at go-live). Safe to run twice.
+2. **Resend → Domains → Add domain:** `replies.afontraining.co.uk`
+   (a new subdomain, never the main domain, which would take Tess's mail
+   from Zoho). Turn on **Receiving** for it. Resend lists the DNS
+   records to add, including one MX record.
+3. **Squarespace → Domains → afontraining.co.uk → DNS:** add exactly the
+   records Resend lists for `replies` (host `replies`, type MX, the value
+   and priority Resend shows). Leave the existing Zoho MX records alone.
+   Wait for Resend to show the domain as verified.
+4. **Resend → Webhooks → Add webhook:** URL
+   `https://dev--cheery-youtiao-478629.netlify.app/api/inbound` while testing
+   on the sandbox (change it to `https://www.afontraining.co.uk/api/inbound`
+   at go-live), event `email.received`. Open the webhook and copy its
+   signing secret.
+5. **Netlify → Site configuration → Environment variables:**
+   `REPLY_DOMAIN` = `replies.afontraining.co.uk` and
+   `RESEND_WEBHOOK_SECRET` = the signing secret. Redeploy.
+6. **Test:** send a sandbox batch (it comes to you), reply to it, and the
+   reply appears in step 1 within a minute.
+
+**Where you saw it** (step 2 and the contact page) is now a list: website
+Contact us page, another page of their website, an NHS directory, phoned
+and confirmed, or they've emailed us from it; "Somewhere else" takes a
+typed answer.
+
 ## 11. Course list and registered interest
 
 **Admin → Course list** (owner and admin, 22 Dec 2026) shows every course

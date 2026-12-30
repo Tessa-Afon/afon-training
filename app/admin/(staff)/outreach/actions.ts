@@ -18,6 +18,7 @@ import {
   SENDS_FOR_REAL,
   STATUSES,
   compose,
+  confirmSourceFrom,
   dueNow,
   loadStream,
   loadStreamData,
@@ -28,13 +29,16 @@ import {
   toContact,
   unsubscribe,
 } from "@/lib/outreach";
+import { replyAddress } from "@/lib/outreach-replies";
 import { requireEditor, type Staff } from "@/lib/staff";
 import { db } from "@/lib/supabase/admin";
-import { TESS_EMAIL } from "@/lib/site";
 
+/** Back to a page with a notice. A "#step-2" on the path keeps the Today
+ *  page at that step instead of jumping to the top (Peter, 30 Dec 2026). */
 function go(path: string, notice: string): never {
   revalidatePath("/admin/outreach", "layout");
-  redirect(`${path}?notice=${encodeURIComponent(notice)}`);
+  const [page, hash] = path.split("#");
+  redirect(`${page}?notice=${encodeURIComponent(notice)}${hash ? `#${hash}` : ""}`);
 }
 
 async function log(staff: Staff, action: string, detail: string) {
@@ -45,7 +49,7 @@ async function log(staff: Staff, action: string, detail: string) {
 /** A safe "come back here" path from a form (only outreach pages). */
 function backTo(form: FormData | null, fallback: string): string {
   const b = String(form?.get("back") ?? "");
-  return /^\/admin\/outreach(\/[\w-]*)*$/.test(b) ? b : fallback;
+  return /^\/admin\/outreach(\/[\w-]*)*(#[\w-]+)?$/.test(b) ? b : fallback;
 }
 
 async function streamOr404(id: string) {
@@ -280,10 +284,10 @@ export async function confirmEmail(id: string, form: FormData) {
   const back = backTo(form, `/admin/outreach/${c.streamId}/contacts/${id}`);
   const done = backTo(form, `/admin/outreach/${c.streamId}`);
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const where = String(form.get("confirmed_source") ?? "").trim().slice(0, 300);
+  const where = confirmSourceFrom(form);
   const type = String(form.get("email_type") ?? "unknown");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) go(back, "That isn't an email address.");
-  if (!where) go(back, "Say where you confirmed it (e.g. the practice website's contact page).");
+  if (!where) go(back, "You picked Somewhere else: say where you saw it.");
   if (type === "clinical") go(back, "A clinical mailbox can't be used for marketing. Find a general or admin address, or move them to the phone list.");
   const { error } = await db()
     .from("outreach_contacts")
@@ -310,7 +314,7 @@ export async function setStage(id: string, stage: string, back?: string | FormDa
   const { error } = await db().from("outreach_contacts").update({ stage, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
   await log(staff, "Outreach contact moved", `${c.organisation}: ${STAGES[stage as keyof typeof STAGES]}`);
-  const where = back === "/admin/outreach" ? back : `/admin/outreach/${c.streamId}/contacts/${id}`;
+  const where = typeof back === "string" && back.startsWith("/admin/outreach#") ? back : back === "/admin/outreach" ? back : `/admin/outreach/${c.streamId}/contacts/${id}`;
   go(where, `${c.organisation || "Contact"} moved to ${STAGES[stage as keyof typeof STAGES]}.`);
 }
 
@@ -329,7 +333,7 @@ export async function setStatus(id: string, status: string) {
   }
   await log(staff, "Outreach status set", `${c.organisation || c.email}: ${label}`);
   const next = ["replied", "interested"].includes(status) ? " Open them to add a note of what they said." : "";
-  go("/admin/outreach", `${c.organisation || c.email}: ${label}. No more emails will go to them.${next}`);
+  go("/admin/outreach#step-1", `${c.organisation || c.email}: ${label}. No more emails will go to them.${next}`);
 }
 
 export async function logCall(id: string, form: FormData) {
@@ -462,7 +466,7 @@ export async function sendBatch(streamId: string, form: FormData) {
     const m = compose(stream, step, contact);
     const to = SENDS_FOR_REAL ? contact.email : staff.email;
     const subject = SENDS_FOR_REAL ? m.subject : `[Sandbox test for ${contact.email}] ${m.subject}`;
-    const error = await sendEmailWithError({ from: OUTREACH_FROM, replyTo: TESS_EMAIL, to, subject, text: m.text, headers: m.headers });
+    const error = await sendEmailWithError({ from: OUTREACH_FROM, replyTo: replyAddress(contact.id), to, subject, text: m.text, headers: m.headers });
     await db().from("outreach_sends").insert({
       contact_id: contact.id,
       step_id: step.id,
@@ -498,4 +502,41 @@ export async function sendBatch(streamId: string, form: FormData) {
     left && `${left} more are due: send another batch${SENDS_FOR_REAL ? " (or tomorrow if today's limit is reached)" : ""}.`,
   ].filter(Boolean);
   go(`/admin/outreach/${streamId}`, parts.join(" "));
+}
+
+/* ---------- Replies read by the site (lib/outreach-replies.ts) ---------- */
+
+const REPLY_OUTCOMES = {
+  interested: "Interested",
+  replied: "Replied (noted, nothing more)",
+  not_interested: "Not interested",
+  unsubscribed: "Unsubscribed",
+  ignore: "Nothing to do",
+} as const;
+
+/** Chris says what a reply means; it leaves step 1 of Today. */
+export async function handleReply(replyId: string, outcome: string, back = "/admin/outreach#step-1") {
+  const to = /^\/admin\/outreach#[\w-]+$/.test(back) ? back : "/admin/outreach#step-1";
+  const staff = await requireEditor();
+  if (!(outcome in REPLY_OUTCOMES)) throw new Error("Bad outcome");
+  const { data: r } = await db().from("outreach_replies").select("*").eq("id", replyId).single();
+  if (!r) go("/admin/outreach#step-1", "That reply has gone.");
+  if (r.handled_at) go("/admin/outreach#step-1", "That reply was already dealt with.");
+  const now = new Date().toISOString();
+  const who = r.from_email as string;
+  if (outcome === "unsubscribed") {
+    let email = who;
+    if (r.contact_id) {
+      const { data: c } = await db().from("outreach_contacts").select("email").eq("id", r.contact_id).single();
+      if (c?.email) email = c.email;
+    }
+    if (email) await unsubscribe(email, `Asked by reply (recorded by ${staff.name})`);
+  } else if (outcome !== "ignore" && r.contact_id) {
+    await db().from("outreach_contacts").update({ status: outcome, updated_at: now }).eq("id", r.contact_id);
+  }
+  const label = REPLY_OUTCOMES[outcome as keyof typeof REPLY_OUTCOMES];
+  await db().from("outreach_replies").update({ handled_at: now, handled_by: staff.name, outcome: label }).eq("id", replyId);
+  await log(staff, "Outreach reply recorded", `${who}: ${label}`);
+  const more = outcome === "interested" && SENDS_FOR_REAL ? " Tess has a copy of the reply in her inbox to answer." : "";
+  go(to, `${who}: ${label}.${more}`);
 }

@@ -14,7 +14,9 @@ import {
   type Stage,
 } from "@/lib/outreach";
 import { REPLY_DAYS, TODAY_SHOW, findContacts, loadToday, searchLink, type TodayContact } from "@/lib/outreach-today";
-import { confirmEmail, setStage, setStatus } from "./actions";
+import { REPLIES_ON, openReplies, recentAutomatic, type OpenReply } from "@/lib/outreach-replies";
+import { SourcePicker } from "./SourcePicker";
+import { confirmEmail, handleReply, setStage, setStatus } from "./actions";
 
 type Props = { searchParams: Promise<{ notice?: string; find?: string }> };
 
@@ -39,6 +41,37 @@ function StatusButtons({ c }: { c: TodayContact }) {
   );
 }
 
+/** One reply the site received, with what it means. */
+function ReplyCard({ r, back }: { r: OpenReply; back: string }) {
+  const pick = [
+    ["interested", "Interested", "btn-primary"],
+    ["replied", "Noted, nothing more", "btn-secondary"],
+    ["not_interested", "Not interested", "btn-secondary"],
+    ["unsubscribed", "Unsubscribe", "btn-secondary"],
+    ["ignore", "Nothing to do", "btn-secondary"],
+  ] as const;
+  return (
+    <li className="today-reply today-anchor" id={`r-${r.id}`}>
+      <div>
+        <strong>{r.contact ? <Link href={contactLink(r.contact)}>{r.contact.organisation || r.contact.email}</Link> : r.fromName || r.fromEmail}</strong>{" "}
+        <span className="form-note">
+          {r.fromName ? `${r.fromName} ` : ""}&lt;{r.fromEmail}&gt; · {day(r.receivedAt)}
+          {r.contact ? ` · ${r.contact.streamName}` : " · not matched to anyone on the lists"}
+        </span>
+        <p className="form-note"><strong>{r.subject}</strong></p>
+        <blockquote className="today-reply-text">{r.body || "(no text: open Tess's copy)"}</blockquote>
+      </div>
+      <div className="admin-actions">
+        {pick.map(([o, label, cls]) => (
+          <form key={o} action={handleReply.bind(null, r.id, o, back)}>
+            <button className={`btn btn-small ${cls}`}>{label}</button>
+          </form>
+        ))}
+      </div>
+    </li>
+  );
+}
+
 function Done({ children }: { children: React.ReactNode }) {
   return <p className="today-done">✓ {children}</p>;
 }
@@ -48,7 +81,15 @@ export default async function OutreachPage({ searchParams }: Props) {
   const staff = await requireStaff();
   if (!canEdit(staff)) notFound();
   const { notice, find = "" } = await searchParams;
-  const [today, streams, found] = await Promise.all([loadToday(), loadStreams(), find ? findContacts(find) : Promise.resolve([])]);
+  const [today, streams, found, replies, automatic] = await Promise.all([
+    loadToday(),
+    loadStreams(),
+    find ? findContacts(find) : Promise.resolve([]),
+    REPLIES_ON ? openReplies() : Promise.resolve(null),
+    REPLIES_ON ? recentAutomatic() : Promise.resolve([]),
+  ]);
+  // Replies are read by the site once REPLY_DOMAIN is set and 0011 is run.
+  const reading = replies !== null;
 
   return (
     <>
@@ -56,12 +97,14 @@ export default async function OutreachPage({ searchParams }: Props) {
         <div>
           <h1>Outreach: today</h1>
           <p className="form-note">
-            Work down the four steps in order. Each one says when it&apos;s done. Emails go out in Tess&apos;s name and
-            replies arrive in her inbox (tessa@afontraining.co.uk).
+            Work down the four steps in order. Each one says when it&apos;s done. Emails go out in Tess&apos;s name.{" "}
+            {REPLIES_ON
+              ? "Replies come to this page, and Tess gets a copy to answer."
+              : "Replies arrive in her inbox (tessa@afontraining.co.uk)."}
           </p>
         </div>
       </div>
-      {notice && <p className="admin-notice" role="status">{notice}</p>}
+      {notice && <p className="admin-notice today-notice" role="status">{notice}</p>}
       {!SENDS_FOR_REAL && (
         <p className="admin-warning">
           Sandbox: emails here never go to contacts. Each one comes to you instead, so you can see exactly what would be
@@ -73,12 +116,44 @@ export default async function OutreachPage({ searchParams }: Props) {
         <p className="admin-warning">{NOT_SET_UP}</p>
       ) : (
         <>
-          <section className="admin-section today-step">
-            <h2>1. Record replies</h2>
+          <section id="step-1" className="admin-section today-step">
+            <h2>1. {reading ? "Replies" : "Record replies"}</h2>
+            {reading && (
+              <>
+                <p className="form-note">
+                  Replies to outreach arrive here by themselves (Tess gets a copy to answer). Read each one and press what
+                  it means; anyone who replied gets no more emails. Out-of-office replies and &ldquo;please remove
+                  me&rdquo; are dealt with automatically.
+                </p>
+                {replies.length ? (
+                  <ul className="today-list">
+                    {replies.map((r, i) => {
+                      const nextId = replies[i + 1]?.id ?? replies[i - 1]?.id;
+                      return <ReplyCard key={r.id} r={r} back={nextId ? `/admin/outreach#r-${nextId}` : "/admin/outreach#step-1"} />;
+                    })}
+                  </ul>
+                ) : (
+                  <Done>No replies waiting.</Done>
+                )}
+                {automatic.length > 0 && (
+                  <details className="form-note">
+                    <summary>Dealt with automatically this week ({automatic.length})</summary>
+                    <ul>
+                      {automatic.map((a) => (
+                        <li key={a.id}>{day(a.received_at)}: {a.from_email}, {a.outcome} ({a.subject})</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                <p className="form-note">Someone replied to Tess directly instead? Find them and press what happened:</p>
+              </>
+            )}
+            {!reading && (
             <p className="form-note">
               For each reply in Tess&apos;s inbox, find the sender here and press what happened. That stops any more emails
               to them. Out-of-office replies don&apos;t count: leave those.
             </p>
+            )}
             <form className="admin-inline-form" method="get" action="/admin/outreach">
               <label>
                 Their email or organisation
@@ -104,7 +179,7 @@ export default async function OutreachPage({ searchParams }: Props) {
                 <p className="form-note">No one on the lists matches &ldquo;{find}&rdquo;. Check the spelling, or try part of the address after the @.</p>
               )
             )}
-            {!find && (today.replies.length ? (
+            {!find && !reading && (today.replies.length ? (
               <>
                 <p className="form-note">
                   Emailed in the last {REPLY_DAYS} days and not yet marked ({today.replies.length}), newest first:
@@ -127,7 +202,7 @@ export default async function OutreachPage({ searchParams }: Props) {
             ))}
           </section>
 
-          <section className="admin-section today-step">
+          <section id="step-2" className="admin-section today-step">
             <h2>2. Check emails before they&apos;re used</h2>
             <p className="form-note">
               Open the organisation&apos;s own website (or search for it) and look for this email address. Only press
@@ -137,8 +212,12 @@ export default async function OutreachPage({ searchParams }: Props) {
             {today.toCheck.length ? (
               <>
                 <ul className="today-list">
-                  {today.toCheck.map((c) => (
-                    <li key={c.id}>
+                  {today.toCheck.map((c, i) => {
+                    // After a button, land on the entry that comes next (this one will have gone).
+                    const nextId = today.toCheck[i + 1]?.id ?? today.toCheck[i - 1]?.id;
+                    const back = nextId ? `/admin/outreach#c-${nextId}` : "/admin/outreach#step-2";
+                    return (
+                    <li key={c.id} id={`c-${c.id}`} className="today-anchor">
                       <div>
                         <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
                         <span className="form-note">
@@ -159,22 +238,20 @@ export default async function OutreachPage({ searchParams }: Props) {
                       <form action={confirmEmail.bind(null, c.id)} className="admin-inline-form">
                         <input type="hidden" name="email" value={c.email ?? ""} />
                         <input type="hidden" name="email_type" value={c.emailType} />
-                        <input type="hidden" name="back" value="/admin/outreach" />
-                        <label>
-                          Where you saw it
-                          <input name="confirmed_source" required placeholder="e.g. their website's contact page" />
-                        </label>
+                        <input type="hidden" name="back" value={back} />
+                        <SourcePicker />
                         <button className="btn btn-primary btn-small">It&apos;s right</button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", "/admin/outreach")} formNoValidate>
+                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", back)} formNoValidate>
                           Can&apos;t find it: phone list
                         </button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", "/admin/outreach")} formNoValidate>
+                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", back)} formNoValidate>
                           Not for us: set aside
                         </button>
                       </form>
                       <p className="form-note">Address type: {EMAIL_TYPES[c.emailType]}. If it&apos;s a different address on the website, open them and change it there.</p>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 {today.toCheckTotal > today.toCheck.length && (
                   <p className="form-note">
@@ -199,7 +276,7 @@ export default async function OutreachPage({ searchParams }: Props) {
             )}
           </section>
 
-          <section className="admin-section today-step">
+          <section id="step-3" className="admin-section today-step">
             <h2>3. Send today&apos;s emails</h2>
             <p className="form-note">
               Sent today: {today.sentToday} of {DAILY_LIMIT}. The send page shows every email before it goes; untick
@@ -236,7 +313,7 @@ export default async function OutreachPage({ searchParams }: Props) {
             )}
           </section>
 
-          <section className="admin-section today-step">
+          <section id="step-4" className="admin-section today-step">
             <h2>4. Calls, texts and WhatsApp</h2>
             {!TPS_CONFIGURED && (
               <p className="admin-warning">TPS/CTPS checks are off on this site, so no number can be called. Ask Peter.</p>
