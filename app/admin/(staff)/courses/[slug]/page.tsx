@@ -99,6 +99,7 @@ export default async function AdminCoursePage({ params, searchParams }: Props) {
         </dl>
         <div className="admin-actions">
           <a className="btn btn-secondary btn-small" href={`/admin/courses/${slug}/register`}>Download register</a>
+          <Link className="btn btn-secondary btn-small" href={`/admin/attendance/${slug}`}>Mark who attended</Link>
           {bookerEmails.length > 0 && (
             <a className="btn btn-secondary btn-small" href={`mailto:?bcc=${bookerEmails.join(",")}&subject=${subject}`}>
               Email bookers ({bookerEmails.length})
