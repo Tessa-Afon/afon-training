@@ -51,6 +51,14 @@ project later, with the same steps.
 3. Once Resend shows the domain as verified, create an API key with
    "Sending access".
 
+**Sandbox emails (30 Dec 2026):** on the sandbox (and deploy previews),
+no email reaches a customer. Anything addressed outside the team (booking
+confirmations, invoices, reminders, names requests, certificates, feedback
+requests) goes instead to whoever is signed in, or to admin@ when nobody
+is, with "[Sandbox: for <their address>]" at the start of the subject.
+Team mailboxes and staff sign-in addresses still receive theirs, and copies
+to bookings@ are dropped. The live site is unchanged (`lib/sandbox-mail.ts`).
+
 ## 3. Netlify environment variables
 
 In Netlify, **Site configuration → Environment variables**, add these with

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { REDIRECTS_EMAIL } from "@/lib/sandbox-mail";
 import { redirect } from "next/navigation";
 import { findCourse, formatPrice, formatTimeRange, type Course } from "@/lib/courses";
 import { ukToday } from "@/lib/availability";
@@ -90,7 +91,7 @@ const reason = (e: unknown) =>
 
 function raisedText(kind: "Invoice" | "Credit note", r: RaiseResult): string {
   const refund = r.refundDue ? ` ${formatPrice(r.refundDue)} had already been paid: refund it to the customer and record the refund in FreeAgent.` : "";
-  if (r.emailed) return `${kind} ${r.reference} raised in FreeAgent and emailed.${refund}`;
+  if (r.emailed) return `${kind} ${r.reference} raised in FreeAgent and emailed${REDIRECTS_EMAIL ? " (sandbox: to you, not the customer)" : ""}.${refund}`;
   if (r.emailError) return `${kind} ${r.reference} raised in FreeAgent, but FreeAgent could not email it (${r.emailError}). Send it from FreeAgent.${refund}`;
   return `${kind} ${r.reference} raised in FreeAgent (not emailed).${refund}`;
 }
