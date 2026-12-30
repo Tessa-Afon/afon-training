@@ -27,7 +27,7 @@ export default async function RegistersPage() {
       {!list ? (
         <p className="admin-warning">{NOT_SET_UP}</p>
       ) : list.length === 0 ? (
-        <p className="form-note">No registers yet. They appear here from the day of the course.</p>
+        <p className="form-note">No registers yet. They appear here from the day of the course (on the sandbox, upcoming courses show too), once the course has named attendees.</p>
       ) : (
         <>
           {waiting.length === 0 && <p className="today-done">✓ Every register is checked.</p>}

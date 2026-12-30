@@ -5,6 +5,7 @@ import { VERIFIED_HOW, loadRegister, mayMark, registerCourse } from "@/lib/atten
 import { NOT_SET_UP } from "@/lib/customers";
 import { formatDate, formatPrice } from "@/lib/courses";
 import { ukToday } from "@/lib/availability";
+import { IS_LIVE } from "@/lib/site-gate";
 import { addPerson, bringInNames, issueNow, mark, markRestAttended, reopen, resendCertificate, verifyRegister } from "../actions";
 
 type Props = { params: Promise<{ course: string }>; searchParams: Promise<{ notice?: string }> };
@@ -21,7 +22,8 @@ export default async function RegisterPage({ params, searchParams }: Props) {
   if (!course || !mayMark(staff, course)) notFound();
   const lines = await loadRegister(course);
   const editor = canEdit(staff);
-  const before = course.date > ukToday();
+  // The sandbox lets you try a register before the course date.
+  const before = IS_LIVE && course.date > ukToday();
   const unmarked = (lines ?? []).filter((l) => l.status === "booked" && !l.verifiedAt).length;
   const toCheck = (lines ?? []).filter((l) => l.status !== "booked" && !l.verifiedAt).length;
   const checked = (lines ?? []).filter((l) => l.verifiedAt && l.status === "attended");
