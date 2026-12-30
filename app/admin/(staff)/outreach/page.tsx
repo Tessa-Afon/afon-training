@@ -78,71 +78,53 @@ export default async function MarketingPage({ searchParams }: Props) {
 
   return (
     <>
-      <div className="admin-title">
-        <div>
-          <h1>Marketing</h1>
-          <p className="form-note">
-            One market at a time, 20 at a time: check the emails, send, then the calls. The next 20 appear when all of
-            these are emailed, on the phone list or set aside. Emails go out in Tess&apos;s name.{" "}
-            {REPLIES_ON ? "Replies come to this page, and Tess gets a copy to answer." : "Replies arrive in her inbox (tessa@afontraining.co.uk)."}{" "}
-            Adding and researching contacts is under <Link href="/admin/research">Research</Link>.
-          </p>
-        </div>
-      </div>
-      {notice && <p className="admin-notice today-notice" role="status">{notice}</p>}
-      {!SENDS_FOR_REAL && (
-        <p className="admin-warning">
-          Sandbox: emails here never go to contacts. Each one comes to you instead, so you can see exactly what would be
-          sent.
+      <div className="marketing-top">
+        <h1>Marketing</h1>
+        <p className="form-note">
+          20 at a time: check, send, call. Emails go in Tess&apos;s name. New contacts: <Link href="/admin/research">Research</Link>.
         </p>
-      )}
-
-      <section id="replies" className="admin-section today-step">
-        <h2>Replies</h2>
-        {reading ? (
-          <>
-            <p className="form-note">
-              Replies arrive here by themselves, from every market (trainers&apos; replies go to the Trainers page). Read each one and press what it means; anyone who
-              replied gets no more emails. Out-of-office replies and &ldquo;please remove me&rdquo; are dealt with
-              automatically.
-            </p>
-            {sellingReplies.length ? (
-              <ul className="today-list">
-                {sellingReplies.map((r, i) => {
-                  const nextId = sellingReplies[i + 1]?.id ?? sellingReplies[i - 1]?.id;
-                  return <ReplyCard key={r.id} r={r} back={nextId ? `${here}#r-${nextId}` : `${here}#replies`} />;
-                })}
-              </ul>
-            ) : (
-              <Done>No replies waiting.</Done>
-            )}
-            {automatic.length > 0 && (
-              <details className="form-note">
-                <summary>Dealt with automatically this week ({automatic.length})</summary>
-                <ul>
-                  {automatic.map((a) => (
-                    <li key={a.id}>{day(a.received_at)}: {a.from_email}, {a.outcome} ({a.subject})</li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            <p className="form-note">Someone replied to Tess directly instead? Find them and press what happened:</p>
-          </>
-        ) : (
-          <p className="form-note">
-            For each reply in Tess&apos;s inbox, find the sender and press what happened. That stops any more emails to
-            them. Out-of-office replies don&apos;t count.
+        {!SENDS_FOR_REAL && (
+          <p className="marketing-sandbox" title="On the sandbox, each email comes to you instead, so you can see exactly what would be sent.">
+            Sandbox: emails come to you, never to contacts
           </p>
         )}
+      </div>
+      {notice && <p className="admin-notice today-notice" role="status">{notice}</p>}
+
+      <section id="replies" className="admin-section today-step marketing-replies">
+        {reading && sellingReplies.length > 0 && (
+          <>
+            <h2>Replies</h2>
+            <p className="form-note">Press what each one means; anyone who replied gets no more emails. Out-of-office and &ldquo;remove me&rdquo; replies are dealt with automatically.</p>
+            <ul className="today-list">
+              {sellingReplies.map((r, i) => {
+                const nextId = sellingReplies[i + 1]?.id ?? sellingReplies[i - 1]?.id;
+                return <ReplyCard key={r.id} r={r} back={nextId ? `${here}#r-${nextId}` : `${here}#replies`} />;
+              })}
+            </ul>
+          </>
+        )}
+        <div className="marketing-replies-line">
+          <strong>Replies</strong>
+          {reading && sellingReplies.length === 0 && <span className="today-done">✓ None waiting</span>}
+          {reading && automatic.length > 0 && (
+            <details className="form-note">
+              <summary>{automatic.length} dealt with automatically this week</summary>
+              <ul>
+                {automatic.map((a) => (
+                  <li key={a.id}>{day(a.received_at)}: {a.from_email}, {a.outcome} ({a.subject})</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <span className="form-note">{reading ? "Someone replied to Tess directly?" : "Reply in Tess's inbox?"} Find them and press what happened:</span>
         <form className="admin-inline-form" method="get" action="/admin/outreach">
           <input type="hidden" name="market" value={market.id} />
-          <label>
-            Their email or organisation
-            <input name="find" defaultValue={find} placeholder="e.g. admin@practice.scot.nhs.uk" />
-          </label>
+          <input name="find" defaultValue={find} placeholder="Email or organisation" aria-label="Their email or organisation" />
           <button className="btn btn-secondary btn-small">Find</button>
           {find && <Link href={here}>Clear</Link>}
         </form>
+        </div>
         {find &&
           (found.length ? (
             <ul className="today-list">
@@ -166,10 +148,23 @@ export default async function MarketingPage({ searchParams }: Props) {
       </nav>
 
       <section className="admin-section">
-        <h2>
-          {market.name}
-          {v.batch ? `: batch ${v.batch.number}` : ""}
-        </h2>
+        <div className="batch-line">
+          <h2>
+            {market.name}
+            {v.batch ? `: batch ${v.batch.number}` : ""}
+          </h2>
+          {v.batchesOn && v.batch && (
+            <>
+              <div className="batch-progress" role="progressbar" aria-label="Batch done" aria-valuemin={0} aria-valuemax={v.inBatch.length} aria-valuenow={v.done}>
+                <span style={{ width: `${Math.round((100 * v.done) / Math.max(1, v.inBatch.length))}%` }} />
+              </div>
+              <span className="form-note">
+                {v.done} of {v.inBatch.length} done · started {day(v.batch.startedAt)} by {v.batch.startedBy || "–"} ·{" "}
+                {v.waiting > 0 ? `${v.waiting} more waiting` : "nothing more waiting"}
+              </span>
+            </>
+          )}
+        </div>
         {!v.batchesOn ? (
           <p className="admin-warning">Batches need the 0012 database file run in the SQL editor first.</p>
         ) : !v.batch ? (
@@ -189,13 +184,6 @@ export default async function MarketingPage({ searchParams }: Props) {
           </div>
         ) : (
           <>
-            <div className="batch-progress" role="progressbar" aria-valuemin={0} aria-valuemax={v.inBatch.length} aria-valuenow={v.done}>
-              <span style={{ width: `${Math.round((100 * v.done) / Math.max(1, v.inBatch.length))}%` }} />
-            </div>
-            <p className="form-note">
-              {v.done} of {v.inBatch.length} done. Started {day(v.batch.startedAt)} by {v.batch.startedBy || "–"}.{" "}
-              {v.waiting > 0 ? `${v.waiting} more waiting in Research.` : "Nothing more waiting in Research."}
-            </p>
             {batchComplete && (
               <div className="today-done-box">
                 <p>✓ Batch {v.batch.number} is done.</p>
@@ -215,11 +203,12 @@ export default async function MarketingPage({ searchParams }: Props) {
       {v.batch && (
         <>
           <section id="step-1" className="admin-section today-step">
-            <h2>1. Check the emails</h2>
-            <p className="form-note">
-              Look for the address on their own website (or search). &ldquo;It&apos;s right&rdquo; only if you saw it;
-              otherwise Phone list, or Set aside if they&apos;re closed or not for us. To change an address, open them.
-            </p>
+            <div className="step-line">
+              <h2>1. Check the emails</h2>
+              <p className="form-note">
+                &ldquo;It&apos;s right&rdquo; only if you saw the address on their website. Otherwise Phone list, or Set aside if closed or not for us.
+              </p>
+            </div>
             {v.toCheck.length ? (
               <ul className="today-list">
                 {v.toCheck.map((c, i) => {
@@ -234,13 +223,15 @@ export default async function MarketingPage({ searchParams }: Props) {
                           <span className="today-email">{c.email}</span>
                         </span>
                         <span className="form-note">
-                          {[c.town, c.postcode].filter(Boolean).join(" ") || "–"} · {EMAIL_TYPES[c.emailType]} · {CONFIDENCE[c.emailConfidence]} ·{" "}
                           {c.website ? (
                             <a href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">Website</a>
                           ) : (
                             "no website"
                           )}{" "}
-                          · <a href={searchLink(c)} target="_blank" rel="noreferrer">Search</a>
+                          · <a href={searchLink(c)} target="_blank" rel="noreferrer">Search</a> ·{" "}
+                          {[c.town, c.postcode].filter(Boolean).join(" ") || "–"}
+                          {c.emailConfidence !== "unknown" && <> · {CONFIDENCE[c.emailConfidence]} confidence</>}
+                          {c.emailType !== "unknown" && <> · {EMAIL_TYPES[c.emailType]}</>}
                           {c.emailSource && <> · from {c.emailSource}</>}
                         </span>
                       </div>
