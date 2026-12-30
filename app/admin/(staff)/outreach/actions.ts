@@ -48,7 +48,7 @@ async function log(staff: Staff, action: string, detail: string) {
 }
 
 /** Outreach and Marketing pages, optionally with ?market= and an anchor. */
-const SAFE_BACK = /^\/admin\/(outreach|research)(\/[\w-]*)*(\?market=[\w-]+)?(#[\w-]+)?$/;
+const SAFE_BACK = /^\/admin\/(outreach|research|trainers)(\/[\w-]*)*(\?market=[\w-]+)?(#[\w-]+)?$/;
 
 /** A safe "come back here" path from a form (only outreach pages). */
 function backTo(form: FormData | null, fallback: string): string {

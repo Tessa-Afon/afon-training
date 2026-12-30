@@ -45,3 +45,4 @@
 /* Booking rows on the course pages */
 .admin-bookings { gap: 6px; }
 .admin-booking > summary { padding: 9px 12px; gap: 6px 12px; }
+.trainer-notes { white-space: pre-line; }
