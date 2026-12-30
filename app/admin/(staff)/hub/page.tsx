@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
 import { NOT_SET_UP, hubSummaries, trainerForStaff } from "@/lib/trainer-hub";
+import { openClaims } from "@/lib/claims";
+import { formatDate, formatPrice } from "@/lib/courses";
 import { FREE_PLAN_BYTES, WARN_BYTES, formatBytes, storageUsed } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export default async function HubIndex() {
   }
   const list = await hubSummaries();
   const used = list ? await storageUsed() : 0;
+  const claims = list ? await openClaims() : null;
 
   return (
     <>
@@ -44,6 +47,24 @@ export default async function HubIndex() {
             Files stored: {formatBytes(used)} of {formatBytes(FREE_PLAN_BYTES)} on the free Supabase plan
             {used > WARN_BYTES && ". Nearly full: time to decide on Supabase Pro ($25 a month, 100 GB)"}.
           </p>
+          {claims && claims.length > 0 && (
+            <section className="admin-section today-step">
+              <h2>Claims to deal with</h2>
+              <ul className="today-list">
+                {claims.map((c) => (
+                  <li key={c.id}>
+                    <div>
+                      <strong><Link href={`/admin/hub/${c.trainerId}`}>{c.trainerName}</Link></strong>{" "}
+                      <span className="form-note">
+                        {c.courseTitle}, {formatDate(c.courseDate)} · {formatPrice(c.amount)} ·{" "}
+                        {c.status === "claimed" ? "to approve" : "approved: mark paid when their invoice is paid"}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {list.length === 0 ? (
             <p className="form-note">No trainers yet. Add them on the Trainers page.</p>
           ) : (

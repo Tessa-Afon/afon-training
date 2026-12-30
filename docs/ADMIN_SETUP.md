@@ -369,3 +369,14 @@ uploads (outline, slides, trainer notes, handouts, sources, assessment;
 needs the outline, slides and trainer notes, records who approved it and
 sets the review a year on; **Back to draft** to change it. A trainer signed
 off for the course sees the pack (with a warning if it's still a draft).
+
+**Claims** (30 Dec 2026; Peter, 23 Dec: trainers claim at first, paid on
+verified attendees). Once Chris has confirmed a course's register, the
+trainer sees it under **Claims** in their hub with the amount worked out:
+open courses = checked attendees × price per person × their open share;
+in-house = the bespoke booking's agreed price × their in-house share (no
+claim until a price is set). **Claim** emails admin@. Chris approves
+(the trainer is emailed to send their invoice) or doesn't, with a reason
+(the trainer can claim again), then **Mark paid** with the trainer's
+invoice number. The figures are fixed when the claim is made. Open claims
+show at the top of the Trainer hub page.
