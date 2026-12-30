@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Courses (the cards), the planner, and for those allowed Trainers,
-// Customers, Money owed, Research, Marketing and Settings, with the current one highlighted.
+// Today (owner and admin: what needs doing now), Courses (the cards), the planner,
+// and for those allowed Trainers, Customers, Money owed, Research, Marketing and
+// Settings, with the current one highlighted.
 export default function AdminNav({ money, trainers, outreach, settings }: { money: boolean; trainers: boolean; outreach: boolean; settings: boolean }) {
   const path = usePathname();
   const LINKS = [
+    ...(trainers ? [{ href: "/admin/today", label: "Today" }] : []),
     { href: "/admin", label: "Courses" },
     { href: "/admin/planner", label: "Planner" },
     ...(trainers ? [{ href: "/admin/course-list", label: "Course list" }] : []),
@@ -24,7 +26,7 @@ export default function AdminNav({ money, trainers, outreach, settings }: { mone
     : /^\/admin\/outreach\/[^/]+/.test(path)
       ? "/admin/research"
       : path;
-  const current = LINKS.slice(1).find((l) => here.startsWith(l.href))?.href ?? "/admin";
+  const current = LINKS.filter((l) => l.href !== "/admin").find((l) => here.startsWith(l.href))?.href ?? "/admin";
   return (
     <nav className="admin-nav" aria-label="Admin">
       {LINKS.map((l) => (

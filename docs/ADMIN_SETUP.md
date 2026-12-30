@@ -166,6 +166,28 @@ client ID and secret for **Production**, redeploy, and connect again from
 Settings. Bookings waiting to be invoiced can then be raised together from
 **Money owed → Invoice all confirmed bookings**.
 
+### Today: what needs doing now (30 Dec 2026)
+
+Owner and admin land on **Admin → Today** after signing in. It lists
+every job due now, one line each with its button, and a line stays until
+the job is done:
+
+- **Bookings to confirm:** every new booking. **Confirm** emails the
+  booker; when the course is six weeks away or less (and FreeAgent is
+  connected) it's **Confirm and invoice**, which also raises and emails
+  the invoice.
+- **Invoices to raise:** confirmed bookings not yet invoiced, from six
+  weeks before the course (straight away if booked later than that), with
+  **Raise and email invoice**. A course on 10 March appears from 27 January.
+- **Payments overdue:** unpaid invoices past their due date, with
+  **Send reminder**.
+- **Attendee names missing:** courses three weeks away or less, after the
+  booker has been emailed automatically; **Add names** opens the booking.
+
+Money owed still shows every unpaid invoice and everything to invoice;
+Today shows only what's due now. No database change, no morning email yet
+(Peter, 30 Dec: skip the email for now).
+
 ## Going live later
 
 Repeat steps 1, 3 and 5 with a second Supabase project (for example

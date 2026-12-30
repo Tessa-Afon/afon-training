@@ -7,7 +7,8 @@ import { authClient } from "@/lib/supabase/auth";
 
 /** After signing in: straight in, unless authenticator codes are switched
  *  back on (TWO_STEP_REQUIRED in lib/staff.ts). */
-const AFTER_SIGN_IN = TWO_STEP_REQUIRED ? "/admin/two-step" : "/admin";
+// Owner and admin land on Today; trainers are sent on to Courses from there.
+const AFTER_SIGN_IN = TWO_STEP_REQUIRED ? "/admin/two-step" : "/admin/today";
 
 export type FormState = { error: string | null; done?: boolean; email?: string };
 
@@ -88,5 +89,5 @@ export async function verifyCode(_prev: FormState, form: FormData): Promise<Form
     code: text(form, "code").replace(/\s/g, ""),
   });
   if (error) return { error: "That code isn't right. Check the app and try the latest code." };
-  redirect("/admin");
+  redirect("/admin/today");
 }
