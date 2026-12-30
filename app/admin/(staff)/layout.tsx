@@ -4,6 +4,7 @@ import { canEdit, requireStaff } from "@/lib/staff";
 import { signOut } from "../auth-actions";
 import AdminNav from "./AdminNav";
 import StaffHint from "./StaffHint";
+import "./admin-compact.css";
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", trainer: "Trainer" } as const;
 
