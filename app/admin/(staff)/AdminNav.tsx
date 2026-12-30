@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Today (owner and admin: what needs doing now), Courses (the cards), the planner, and for those allowed Trainers, Money
-// owed, Research, Marketing and Settings, with the current one highlighted.
+// Today (owner and admin: what needs doing now), Courses (the cards), the planner,
+// and for those allowed Trainers, Customers, Money owed, Research, Marketing and
+// Settings, with the current one highlighted.
 export default function AdminNav({ money, trainers, outreach, settings }: { money: boolean; trainers: boolean; outreach: boolean; settings: boolean }) {
   const path = usePathname();
   const LINKS = [
@@ -12,6 +13,7 @@ export default function AdminNav({ money, trainers, outreach, settings }: { mone
     { href: "/admin/planner", label: "Planner" },
     ...(trainers ? [{ href: "/admin/course-list", label: "Course list" }] : []),
     ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
+    ...(money ? [{ href: "/admin/customers", label: "Customers" }] : []),
     ...(money ? [{ href: "/admin/money", label: "Money owed" }] : []),
     ...(outreach ? [{ href: "/admin/research", label: "Research" }] : []),
     ...(outreach ? [{ href: "/admin/outreach", label: "Marketing" }] : []),
