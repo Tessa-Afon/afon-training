@@ -249,8 +249,8 @@ export default async function MarketingPage({ searchParams }: Props) {
           <section id="step-1" className="admin-section today-step">
             <h2>1. Check the emails</h2>
             <p className="form-note">
-              Open the organisation&apos;s own website (or search for it) and look for this email address. Only press
-              &ldquo;It&apos;s right&rdquo; if you saw it there. If you can&apos;t find it, move them to the phone list.
+              Look for the address on their own website (or search). &ldquo;It&apos;s right&rdquo; only if you saw it;
+              otherwise Phone list, or Set aside if they&apos;re closed or not for us. To change an address, open them.
             </p>
             {v.toCheck.length ? (
               <ul className="today-list">
@@ -259,37 +259,38 @@ export default async function MarketingPage({ searchParams }: Props) {
                   const nextId = v.toCheck[i + 1]?.id ?? v.toCheck[i - 1]?.id;
                   const back = nextId ? `${here}#c-${nextId}` : `${here}#step-1`;
                   return (
-                    <li key={c.id} id={`c-${c.id}`} className="today-anchor">
-                      <div>
-                        <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
+                    <li key={c.id} id={`c-${c.id}`} className="today-anchor check-row">
+                      <div className="check-who">
+                        <span className="check-head">
+                          <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>
+                          <span className="today-email">{c.email}</span>
+                        </span>
                         <span className="form-note">
-                          {[c.town, c.postcode].filter(Boolean).join(" ")} · research confidence: {CONFIDENCE[c.emailConfidence]}
+                          {[c.town, c.postcode].filter(Boolean).join(" ") || "–"} · {EMAIL_TYPES[c.emailType]} · {CONFIDENCE[c.emailConfidence]} ·{" "}
+                          {c.website ? (
+                            <a href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">Website</a>
+                          ) : (
+                            "no website"
+                          )}{" "}
+                          · <a href={searchLink(c)} target="_blank" rel="noreferrer">Search</a>
+                          {c.emailSource && <> · from {c.emailSource}</>}
                         </span>
                       </div>
-                      <p className="today-email">{c.email}</p>
-                      <p className="form-note">
-                        {c.website ? (
-                          <a href={c.website.startsWith("http") ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">Open their website</a>
-                        ) : (
-                          "No website on file."
-                        )}{" "}
-                        · <a href={searchLink(c)} target="_blank" rel="noreferrer">Search for them</a>
-                        {c.emailSource && <> · Researched from: {c.emailSource}</>}
-                      </p>
-                      <form action={confirmEmail.bind(null, c.id)} className="admin-inline-form">
+                      <form action={confirmEmail.bind(null, c.id)} className="check-form">
                         <input type="hidden" name="email" value={c.email ?? ""} />
                         <input type="hidden" name="email_type" value={c.emailType} />
                         <input type="hidden" name="back" value={back} />
-                        <SourcePicker />
-                        <button className="btn btn-primary btn-small">It&apos;s right</button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", back)} formNoValidate>
-                          Can&apos;t find it: phone list
-                        </button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", back)} formNoValidate>
-                          Not for us: set aside
-                        </button>
+                        <SourcePicker compact />
+                        <div className="check-buttons">
+                          <button className="btn btn-primary btn-small" title="I saw this address on their website or an official list">It&apos;s right</button>
+                          <button className="btn btn-secondary btn-small" title="Can't find the address: call, text or WhatsApp instead" formAction={setStage.bind(null, c.id, "phone", back)} formNoValidate>
+                            Phone list
+                          </button>
+                          <button className="btn btn-secondary btn-small" title="Closed, merged or not for us" formAction={setStage.bind(null, c.id, "set_aside", back)} formNoValidate>
+                            Set aside
+                          </button>
+                        </div>
                       </form>
-                      <p className="form-note">Address type: {EMAIL_TYPES[c.emailType]}. If it&apos;s a different address on the website, open them and change it there.</p>
                     </li>
                   );
                 })}
