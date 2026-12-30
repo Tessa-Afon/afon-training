@@ -217,7 +217,27 @@ sign-in; trainer sign-ins are still set up as in step 5.
    Trainers page shows only the trainers from the course list and the
    staff list, and Add trainer says the database isn't set up yet.
 
-## 10. Outreach
+## 10. Research and Marketing (was Outreach)
+
+**30 Dec 2026 (Peter):** Outreach is split in two. **Admin → Research**
+shows the target markets (GP practices, training hubs, dental practices,
+care homes, other organisations, and new trainers kept apart as
+recruitment), with Add research, the list and its wording for each.
+**Admin → Marketing** shows replies at the top (from every market), then
+one market at a time worked in **batches of 20**: 1. check the emails,
+2. send, 3. calls. The next 20 (best-researched first) can only be started
+when every contact in the batch is emailed, on the phone list, set aside
+or stopped (replied, unsubscribed…); waiting for replies doesn't hold a
+batch up. Run `supabase/migrations/0012_research_marketing.sql` first
+(sandbox now, live at go-live; safe to run twice): it adds batches, the
+dental, care homes and other markets with draft wording (not approved),
+renames the lists, marks new trainers as recruitment, and moves contacts
+researched as dental or care providers from the GP list to their own
+market. The web addresses stay `/admin/outreach/…`.
+
+The rest of this section describes the lists, wording and sending, which
+work as before.
+
 
 Owner and admin can email training hubs, practices and care providers,
 and trainers from **Admin → Outreach** (added 21 Dec 2026). It works like

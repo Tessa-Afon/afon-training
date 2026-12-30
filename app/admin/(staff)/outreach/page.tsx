@@ -2,29 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
 import { TPS_CONFIGURED } from "@/lib/tps";
-import {
-  CONFIDENCE,
-  DAILY_LIMIT,
-  EMAIL_TYPES,
-  NOT_SET_UP,
-  SENDS_FOR_REAL,
-  STAGES,
-  STATUSES,
-  loadStreams,
-  type Stage,
-} from "@/lib/outreach";
-import { REPLY_DAYS, TODAY_SHOW, findContacts, loadToday, searchLink, type TodayContact } from "@/lib/outreach-today";
+import { CONFIDENCE, DAILY_LIMIT, EMAIL_TYPES, NOT_SET_UP, SENDS_FOR_REAL, STATUSES, sentToday } from "@/lib/outreach";
+import { BATCH_SIZE, loadMarket, loadMarkets, type Market } from "@/lib/marketing";
+import { findContacts, searchLink, type TodayContact } from "@/lib/outreach-today";
 import { REPLIES_ON, openReplies, recentAutomatic, type OpenReply } from "@/lib/outreach-replies";
 import { SourcePicker } from "./SourcePicker";
-import { confirmEmail, handleReply, setStage, setStatus } from "./actions";
+import { confirmEmail, handleReply, setStage, setStatus, startBatch } from "./actions";
 
-type Props = { searchParams: Promise<{ notice?: string; find?: string }> };
+type Props = { searchParams: Promise<{ notice?: string; find?: string; market?: string }> };
 
 export const dynamic = "force-dynamic";
 
 const day = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "–";
-const contactLink = (c: TodayContact) => `/admin/outreach/${c.streamId}/contacts/${c.id}`;
+const contactLink = (c: Pick<TodayContact, "streamId" | "id">) => `/admin/outreach/${c.streamId}/contacts/${c.id}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The buttons for recording what happened after an email. */
@@ -76,31 +67,52 @@ function Done({ children }: { children: React.ReactNode }) {
   return <p className="today-done">✓ {children}</p>;
 }
 
-/** Outreach: what to do today, in order, then the lists. */
-export default async function OutreachPage({ searchParams }: Props) {
+/** Marketing: replies, then one market's batch of 20 through three steps. */
+export default async function MarketingPage({ searchParams }: Props) {
   const staff = await requireStaff();
   if (!canEdit(staff)) notFound();
-  const { notice, find = "" } = await searchParams;
-  const [today, streams, found, replies, automatic] = await Promise.all([
-    loadToday(),
-    loadStreams(),
+  const { notice, find = "", market: wanted } = await searchParams;
+  const [markets, found, replies, automatic, sent] = await Promise.all([
+    loadMarkets(),
     find ? findContacts(find) : Promise.resolve([]),
     REPLIES_ON ? openReplies() : Promise.resolve(null),
     REPLIES_ON ? recentAutomatic() : Promise.resolve([]),
+    sentToday(),
   ]);
   // Replies are read by the site once REPLY_DOMAIN is set and 0011 is run.
   const reading = replies !== null;
+  const room = SENDS_FOR_REAL ? Math.max(0, DAILY_LIMIT - sent) : DAILY_LIMIT;
+
+  if (!markets) {
+    return (
+      <>
+        <h1>Marketing</h1>
+        <p className="admin-warning">{NOT_SET_UP}</p>
+      </>
+    );
+  }
+  const market = markets.find((m) => m.id === wanted) ?? markets[0];
+  const v = await loadMarket(market);
+  const here = `/admin/outreach?market=${market.id}`;
+  const sales = markets.filter((m) => m.kind === "sales");
+  const recruiting = markets.filter((m) => m.kind === "recruitment");
+  const tab = (m: Market) => (
+    <Link key={m.id} href={`/admin/outreach?market=${m.id}`} className={`market-tab${m.id === market.id ? " market-tab-on" : ""}`} aria-current={m.id === market.id ? "page" : undefined}>
+      {m.name}
+    </Link>
+  );
+  const batchComplete = v.batch !== null && v.done === v.inBatch.length;
 
   return (
     <>
       <div className="admin-title">
         <div>
-          <h1>Outreach: today</h1>
+          <h1>Marketing</h1>
           <p className="form-note">
-            Work down the four steps in order. Each one says when it&apos;s done. Emails go out in Tess&apos;s name.{" "}
-            {REPLIES_ON
-              ? "Replies come to this page, and Tess gets a copy to answer."
-              : "Replies arrive in her inbox (tessa@afontraining.co.uk)."}
+            One market at a time, 20 at a time: check the emails, send, then the calls. The next 20 appear when all of
+            these are emailed, on the phone list or set aside. Emails go out in Tess&apos;s name.{" "}
+            {REPLIES_ON ? "Replies come to this page, and Tess gets a copy to answer." : "Replies arrive in her inbox (tessa@afontraining.co.uk)."}{" "}
+            Adding and researching contacts is under <Link href="/admin/research">Research</Link>.
           </p>
         </div>
       </div>
@@ -112,117 +124,146 @@ export default async function OutreachPage({ searchParams }: Props) {
         </p>
       )}
 
-      {!today || !streams ? (
-        <p className="admin-warning">{NOT_SET_UP}</p>
-      ) : (
+      <section id="replies" className="admin-section today-step">
+        <h2>Replies</h2>
+        {reading ? (
+          <>
+            <p className="form-note">
+              Replies arrive here by themselves, from every market. Read each one and press what it means; anyone who
+              replied gets no more emails. Out-of-office replies and &ldquo;please remove me&rdquo; are dealt with
+              automatically.
+            </p>
+            {replies.length ? (
+              <ul className="today-list">
+                {replies.map((r, i) => {
+                  const nextId = replies[i + 1]?.id ?? replies[i - 1]?.id;
+                  return <ReplyCard key={r.id} r={r} back={nextId ? `${here}#r-${nextId}` : `${here}#replies`} />;
+                })}
+              </ul>
+            ) : (
+              <Done>No replies waiting.</Done>
+            )}
+            {automatic.length > 0 && (
+              <details className="form-note">
+                <summary>Dealt with automatically this week ({automatic.length})</summary>
+                <ul>
+                  {automatic.map((a) => (
+                    <li key={a.id}>{day(a.received_at)}: {a.from_email}, {a.outcome} ({a.subject})</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <p className="form-note">Someone replied to Tess directly instead? Find them and press what happened:</p>
+          </>
+        ) : (
+          <p className="form-note">
+            For each reply in Tess&apos;s inbox, find the sender and press what happened. That stops any more emails to
+            them. Out-of-office replies don&apos;t count.
+          </p>
+        )}
+        <form className="admin-inline-form" method="get" action="/admin/outreach">
+          <input type="hidden" name="market" value={market.id} />
+          <label>
+            Their email or organisation
+            <input name="find" defaultValue={find} placeholder="e.g. admin@practice.scot.nhs.uk" />
+          </label>
+          <button className="btn btn-secondary btn-small">Find</button>
+          {find && <Link href={here}>Clear</Link>}
+        </form>
+        {find &&
+          (found.length ? (
+            <ul className="today-list">
+              {found.map((c) => (
+                <li key={c.id}>
+                  <div>
+                    <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
+                    <span className="form-note">{c.email} · {c.streamName} · {STATUSES[c.status]}</span>
+                  </div>
+                  <StatusButtons c={c} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="form-note">No one matches &ldquo;{find}&rdquo;. Check the spelling, or try part of the address after the @.</p>
+          ))}
+      </section>
+
+      <nav className="market-tabs" aria-label="Markets">
+        {sales.map(tab)}
+        {recruiting.length > 0 && <span className="market-tabs-gap">Recruitment:</span>}
+        {recruiting.map(tab)}
+      </nav>
+
+      <section className="admin-section">
+        <h2>
+          {market.name}
+          {v.batch ? `: batch ${v.batch.number}` : ""}
+        </h2>
+        {market.kind === "recruitment" && (
+          <p className="form-note">Recruiting trainers, not selling courses: these get the trainer invitation, never course emails.</p>
+        )}
+        {!v.batchesOn ? (
+          <p className="admin-warning">Batches need the 0012 database file run in the SQL editor first.</p>
+        ) : !v.batch ? (
+          <div className="today-done-box">
+            <p>
+              {v.waiting > 0
+                ? `${plural(v.waiting, "contact")} waiting in Research. Start the next ${Math.min(BATCH_SIZE, v.waiting)} (the best-researched first).`
+                : "Nothing waiting in Research for this market."}
+            </p>
+            {v.waiting > 0 ? (
+              <form action={startBatch.bind(null, market.id)}>
+                <button className="btn btn-primary">Start batch {v.nextNumber}</button>
+              </form>
+            ) : (
+              <Link className="btn btn-secondary btn-small" href={`/admin/outreach/${market.id}/add`}>Add research</Link>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="batch-progress" role="progressbar" aria-valuemin={0} aria-valuemax={v.inBatch.length} aria-valuenow={v.done}>
+              <span style={{ width: `${Math.round((100 * v.done) / Math.max(1, v.inBatch.length))}%` }} />
+            </div>
+            <p className="form-note">
+              {v.done} of {v.inBatch.length} done. Started {day(v.batch.startedAt)} by {v.batch.startedBy || "–"}.{" "}
+              {v.waiting > 0 ? `${v.waiting} more waiting in Research.` : "Nothing more waiting in Research."}
+            </p>
+            {batchComplete && (
+              <div className="today-done-box">
+                <p>✓ Batch {v.batch.number} is done.</p>
+                {v.waiting > 0 ? (
+                  <form action={startBatch.bind(null, market.id)}>
+                    <button className="btn btn-primary">Start batch {v.nextNumber} ({Math.min(BATCH_SIZE, v.waiting)})</button>
+                  </form>
+                ) : (
+                  <Link className="btn btn-secondary btn-small" href="/admin/research">Add more in Research</Link>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {v.batch && (
         <>
           <section id="step-1" className="admin-section today-step">
-            <h2>1. {reading ? "Replies" : "Record replies"}</h2>
-            {reading && (
-              <>
-                <p className="form-note">
-                  Replies to outreach arrive here by themselves (Tess gets a copy to answer). Read each one and press what
-                  it means; anyone who replied gets no more emails. Out-of-office replies and &ldquo;please remove
-                  me&rdquo; are dealt with automatically.
-                </p>
-                {replies.length ? (
-                  <ul className="today-list">
-                    {replies.map((r, i) => {
-                      const nextId = replies[i + 1]?.id ?? replies[i - 1]?.id;
-                      return <ReplyCard key={r.id} r={r} back={nextId ? `/admin/outreach#r-${nextId}` : "/admin/outreach#step-1"} />;
-                    })}
-                  </ul>
-                ) : (
-                  <Done>No replies waiting.</Done>
-                )}
-                {automatic.length > 0 && (
-                  <details className="form-note">
-                    <summary>Dealt with automatically this week ({automatic.length})</summary>
-                    <ul>
-                      {automatic.map((a) => (
-                        <li key={a.id}>{day(a.received_at)}: {a.from_email}, {a.outcome} ({a.subject})</li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                <p className="form-note">Someone replied to Tess directly instead? Find them and press what happened:</p>
-              </>
-            )}
-            {!reading && (
-            <p className="form-note">
-              For each reply in Tess&apos;s inbox, find the sender here and press what happened. That stops any more emails
-              to them. Out-of-office replies don&apos;t count: leave those.
-            </p>
-            )}
-            <form className="admin-inline-form" method="get" action="/admin/outreach">
-              <label>
-                Their email or organisation
-                <input name="find" defaultValue={find} placeholder="e.g. admin@practice.scot.nhs.uk" />
-              </label>
-              <button className="btn btn-secondary btn-small">Find</button>
-              {find && <Link href="/admin/outreach">Clear</Link>}
-            </form>
-            {find && (
-              found.length ? (
-                <ul className="today-list">
-                  {found.map((c) => (
-                    <li key={c.id}>
-                      <div>
-                        <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
-                        <span className="form-note">{c.email} · {c.streamName} · {STATUSES[c.status]}</span>
-                      </div>
-                      <StatusButtons c={c} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="form-note">No one on the lists matches &ldquo;{find}&rdquo;. Check the spelling, or try part of the address after the @.</p>
-              )
-            )}
-            {!find && !reading && (today.replies.length ? (
-              <>
-                <p className="form-note">
-                  Emailed in the last {REPLY_DAYS} days and not yet marked ({today.replies.length}), newest first:
-                </p>
-                <ul className="today-list">
-                  {today.replies.slice(0, TODAY_SHOW).map((c) => (
-                    <li key={c.id}>
-                      <div>
-                        <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
-                        <span className="form-note">{c.email} · emailed {day(c.lastSentAt)}</span>
-                      </div>
-                      <StatusButtons c={c} />
-                    </li>
-                  ))}
-                </ul>
-                <Done>Done when every reply in Tess&apos;s inbox is recorded. No reply means nothing to do.</Done>
-              </>
-            ) : (
-              <Done>No one has been emailed in the last {REPLY_DAYS} days, so there are no replies to record.</Done>
-            ))}
-          </section>
-
-          <section id="step-2" className="admin-section today-step">
-            <h2>2. Check emails before they&apos;re used</h2>
+            <h2>1. Check the emails</h2>
             <p className="form-note">
               Open the organisation&apos;s own website (or search for it) and look for this email address. Only press
-              &ldquo;It&apos;s right&rdquo; if you saw it there, and say where. If you can&apos;t find it, move them to the
-              phone list.
+              &ldquo;It&apos;s right&rdquo; if you saw it there. If you can&apos;t find it, move them to the phone list.
             </p>
-            {today.toCheck.length ? (
-              <>
-                <ul className="today-list">
-                  {today.toCheck.map((c, i) => {
-                    // After a button, land on the entry that comes next (this one will have gone).
-                    const nextId = today.toCheck[i + 1]?.id ?? today.toCheck[i - 1]?.id;
-                    const back = nextId ? `/admin/outreach#c-${nextId}` : "/admin/outreach#step-2";
-                    return (
+            {v.toCheck.length ? (
+              <ul className="today-list">
+                {v.toCheck.map((c, i) => {
+                  // After a button, land on the entry that comes next (this one will have gone).
+                  const nextId = v.toCheck[i + 1]?.id ?? v.toCheck[i - 1]?.id;
+                  const back = nextId ? `${here}#c-${nextId}` : `${here}#step-1`;
+                  return (
                     <li key={c.id} id={`c-${c.id}`} className="today-anchor">
                       <div>
                         <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
                         <span className="form-note">
-                          {[c.town, c.postcode].filter(Boolean).join(" ")} · {c.streamName} · research confidence:{" "}
-                          {CONFIDENCE[c.emailConfidence]}
+                          {[c.town, c.postcode].filter(Boolean).join(" ")} · research confidence: {CONFIDENCE[c.emailConfidence]}
                         </span>
                       </div>
                       <p className="today-email">{c.email}</p>
@@ -250,142 +291,115 @@ export default async function OutreachPage({ searchParams }: Props) {
                       </form>
                       <p className="form-note">Address type: {EMAIL_TYPES[c.emailType]}. If it&apos;s a different address on the website, open them and change it there.</p>
                     </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <Done>Every email in this batch is checked.</Done>
+            )}
+            {v.toFind.length > 0 && (
+              <>
+                <p className="form-note">No email we can use yet (none found, or a clinical mailbox). Open each to add a general or admin address, or move them on:</p>
+                <ul className="today-list">
+                  {v.toFind.map((c, i) => {
+                    const nextId = v.toFind[i + 1]?.id ?? v.toFind[i - 1]?.id;
+                    const back = nextId ? `${here}#c-${nextId}` : `${here}#step-1`;
+                    return (
+                      <li key={c.id} id={`c-${c.id}`} className="today-anchor">
+                        <div>
+                          <strong><Link href={contactLink(c)}>{c.organisation || c.name}</Link></strong>{" "}
+                          <span className="form-note">
+                            {c.email ? `${c.email} (${EMAIL_TYPES[c.emailType]})` : "no email"} · <a href={searchLink(c)} target="_blank" rel="noreferrer">Search for them</a>
+                          </span>
+                        </div>
+                        <div className="admin-actions">
+                          <form action={setStage.bind(null, c.id, "phone", back)}><button className="btn btn-secondary btn-small">Phone list</button></form>
+                          <form action={setStage.bind(null, c.id, "set_aside", back)}><button className="btn btn-secondary btn-small">Set aside</button></form>
+                        </div>
+                      </li>
                     );
                   })}
                 </ul>
-                {today.toCheckTotal > today.toCheck.length && (
-                  <p className="form-note">
-                    {today.toCheckTotal - today.toCheck.length} more after these. Aim for 20 a day; the best-researched come first.
-                  </p>
-                )}
               </>
-            ) : (
-              <Done>No emails waiting to be checked.</Done>
-            )}
-            {today.noEmail.length > 0 && (
-              <p className="form-note">
-                Also researched with no email you can use (clinical or none):{" "}
-                {today.noEmail.map((n, i) => (
-                  <span key={n.stream.id}>
-                    {i > 0 && ", "}
-                    <Link href={`/admin/outreach/${n.stream.id}?stage=sourced`}>{n.count} on {n.stream.name}</Link>
-                  </span>
-                ))}
-                . Find a general or admin address on their website, or move them to the phone list.
-              </p>
             )}
           </section>
 
-          <section id="step-3" className="admin-section today-step">
-            <h2>3. Send today&apos;s emails</h2>
+          <section id="step-2" className="admin-section today-step">
+            <h2>2. Send</h2>
             <p className="form-note">
-              Sent today: {today.sentToday} of {DAILY_LIMIT}. The send page shows every email before it goes; untick
-              anyone who looks wrong.
+              Sent today: {sent} of {DAILY_LIMIT}. The send page shows every email before it goes; untick anyone who looks wrong.
             </p>
-            {today.sends.length ? (
-              <ul className="today-list">
-                {today.sends.map((s) => (
-                  <li key={s.stream.id}>
-                    <div>
-                      <strong>{s.stream.name}</strong>{" "}
-                      <span className="form-note">{plural(s.due, "email")} ready to send</span>
-                    </div>
-                    {s.blocked > 0 && (
-                      <p className="admin-warning">
-                        {plural(s.blocked, "more is", "more are")} waiting for the wording to be approved. Ask Peter or Tess
-                        to approve it under <Link href={`/admin/outreach/${s.stream.id}`}>{s.stream.name}</Link> → Wording.
-                      </p>
-                    )}
-                    {s.due > 0 && (
-                      today.roomToday > 0 ? (
-                        <Link className="btn btn-primary btn-small" href={`/admin/outreach/${s.stream.id}/send`}>
-                          Check and send
-                        </Link>
-                      ) : (
-                        <p className="form-note">Today&apos;s limit is reached. Send these tomorrow.</p>
-                      )
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Done>Nothing to send today. Checked emails (step 2) come here when they&apos;re due.</Done>
-            )}
-          </section>
-
-          <section id="step-4" className="admin-section today-step">
-            <h2>4. Calls, texts and WhatsApp</h2>
-            {!TPS_CONFIGURED && (
-              <p className="admin-warning">TPS/CTPS checks are off on this site, so no number can be called. Ask Peter.</p>
-            )}
-            {today.calls.length ? (
-              <>
-                <p className="form-note">
-                  These numbers passed the TPS/CTPS check in the last 28 days. Open each one to log the call and what happened.
+            {v.dueCount > 0 ? (
+              <div className="today-list">
+                <p>
+                  <strong>{plural(v.dueCount, "email")} ready</strong>
+                  {v.dueCount > v.dueInBatch && <span className="form-note"> ({v.dueInBatch} from this batch, the rest follow-ups to earlier batches)</span>}
                 </p>
+                {room > 0 ? (
+                  <Link className="btn btn-primary btn-small" href={`/admin/outreach/${market.id}/send`}>Check and send</Link>
+                ) : (
+                  <p className="form-note">Today&apos;s limit is reached. Send these tomorrow.</p>
+                )}
+              </div>
+            ) : (
+              <Done>Nothing to send for this market now.</Done>
+            )}
+            {v.held.length > 0 && (
+              <>
+                <p className="form-note">Checked but can&apos;t be emailed yet ({v.held.length}):</p>
                 <ul className="today-list">
-                  {today.calls.map((c) => (
-                    <li key={c.id}>
+                  {v.held.map(({ contact: c, reason }) => (
+                    <li key={c.id} id={`c-${c.id}`} className="today-anchor">
                       <div>
-                        <strong><Link href={contactLink(c)}>{c.organisation || c.name}</Link></strong>{" "}
-                        <span className="form-note">
-                          {[c.phone, c.mobile].filter(Boolean).join(" / ")} · {c.streamName} · {STATUSES[c.status]}
-                        </span>
+                        <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
+                        <span className="form-note">{reason}</span>
+                      </div>
+                      <div className="admin-actions">
+                        <form action={setStage.bind(null, c.id, "phone", `${here}#step-2`)}><button className="btn btn-secondary btn-small">Phone list instead</button></form>
                       </div>
                     </li>
                   ))}
                 </ul>
-                {today.callsTotal > today.calls.length && (
-                  <p className="form-note">{today.callsTotal - today.calls.length} more on the phone list.</p>
+                {v.held.some(({ reason }) => /approv/i.test(reason)) && (
+                  <p className="form-note">
+                    Wording needs approving: ask Peter or Tess to approve it under <Link href={`/admin/outreach/${market.id}`}>{market.name}</Link> → Wording.
+                  </p>
                 )}
               </>
-            ) : (
-              <Done>No calls to make.</Done>
             )}
-            {today.callsUnchecked > 0 && (
+          </section>
+
+          <section id="step-3" className="admin-section today-step">
+            <h2>3. Calls, texts and WhatsApp</h2>
+            {!TPS_CONFIGURED && (
+              <p className="admin-warning">TPS/CTPS checks are off on this site, so no number can be called. Ask Peter.</p>
+            )}
+            {v.calls.length ? (
+              <ul className="today-list">
+                {v.calls.map((c) => (
+                  <li key={c.id}>
+                    <div>
+                      <strong><Link href={contactLink(c)}>{c.organisation || c.name}</Link></strong>{" "}
+                      <span className="form-note">{[c.phone, c.mobile].filter(Boolean).join(" / ")} · {STATUSES[c.status]}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Done>No calls from this batch.</Done>
+            )}
+            {v.callsUnchecked > 0 && (
               <p className="form-note">
-                {plural(today.callsUnchecked, "number is", "numbers are")} waiting for a TPS/CTPS check. The morning job
-                checks them, or press Check phone numbers on a list.
+                {plural(v.callsUnchecked, "number is", "numbers are")} waiting for a TPS/CTPS check (the morning job does it).
+              </p>
+            )}
+            {v.callsEarlier > 0 && (
+              <p className="form-note">
+                <Link href={`/admin/outreach/${market.id}?stage=phone`}>{plural(v.callsEarlier, "more call")} from earlier batches</Link>.
               </p>
             )}
           </section>
         </>
-      )}
-
-      {streams && (
-        <section className="admin-section">
-          <h2>The lists</h2>
-          <p className="form-note">
-            Add research, approve wording and see everyone on a list here. TPS/CTPS phone checks:{" "}
-            {TPS_CONFIGURED ? <strong>on</strong> : <strong className="admin-overdue">off (DATASOAP_API_KEY not set on this site)</strong>}
-          </p>
-          <div className="admin-cards">
-            {streams.map((s) => (
-              <article className="admin-card" key={s.id}>
-                <div className="admin-card-head">
-                  <h2><Link href={`/admin/outreach/${s.id}`}>{s.name}</Link></h2>
-                </div>
-                <p className="admin-card-when">{s.who}</p>
-                <ul className="admin-flags">
-                  <li className={s.due ? "flag-new" : undefined}>{s.due} due an email now</li>
-                  {s.total > 0 && (
-                    <li>
-                      {(Object.keys(STAGES) as Stage[])
-                        .filter((k) => s.stages[k])
-                        .map((k) => `${s.stages[k]} ${STAGES[k].toLowerCase()}`)
-                        .join(", ")}
-                    </li>
-                  )}
-                  <li>{s.total} on the list</li>
-                  <li className={s.stepsApproved < s.steps ? "flag-warn" : undefined}>
-                    Wording approved: {s.stepsApproved} of {s.steps} steps
-                  </li>
-                </ul>
-                <Link className="btn btn-secondary btn-small" href={`/admin/outreach/${s.id}`}>Open</Link>
-              </article>
-            ))}
-          </div>
-        </section>
       )}
 
       <p className="form-note admin-footnote">

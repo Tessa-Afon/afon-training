@@ -29,6 +29,7 @@ import {
   toContact,
   unsubscribe,
 } from "@/lib/outreach";
+import { loadMarket, loadMarkets, pickNext } from "@/lib/marketing";
 import { replyAddress } from "@/lib/outreach-replies";
 import { requireEditor, type Staff } from "@/lib/staff";
 import { db } from "@/lib/supabase/admin";
@@ -38,7 +39,7 @@ import { db } from "@/lib/supabase/admin";
 function go(path: string, notice: string): never {
   revalidatePath("/admin/outreach", "layout");
   const [page, hash] = path.split("#");
-  redirect(`${page}?notice=${encodeURIComponent(notice)}${hash ? `#${hash}` : ""}`);
+  redirect(`${page}${page.includes("?") ? "&" : "?"}notice=${encodeURIComponent(notice)}${hash ? `#${hash}` : ""}`);
 }
 
 async function log(staff: Staff, action: string, detail: string) {
@@ -46,10 +47,13 @@ async function log(staff: Staff, action: string, detail: string) {
   if (error) console.error("Activity log failed", error);
 }
 
+/** Outreach and Marketing pages, optionally with ?market= and an anchor. */
+const SAFE_BACK = /^\/admin\/(outreach|research)(\/[\w-]*)*(\?market=[\w-]+)?(#[\w-]+)?$/;
+
 /** A safe "come back here" path from a form (only outreach pages). */
 function backTo(form: FormData | null, fallback: string): string {
   const b = String(form?.get("back") ?? "");
-  return /^\/admin\/outreach(\/[\w-]*)*(#[\w-]+)?$/.test(b) ? b : fallback;
+  return SAFE_BACK.test(b) ? b : fallback;
 }
 
 async function streamOr404(id: string) {
@@ -314,7 +318,7 @@ export async function setStage(id: string, stage: string, back?: string | FormDa
   const { error } = await db().from("outreach_contacts").update({ stage, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
   await log(staff, "Outreach contact moved", `${c.organisation}: ${STAGES[stage as keyof typeof STAGES]}`);
-  const where = typeof back === "string" && back.startsWith("/admin/outreach#") ? back : back === "/admin/outreach" ? back : `/admin/outreach/${c.streamId}/contacts/${id}`;
+  const where = typeof back === "string" && SAFE_BACK.test(back) ? back : `/admin/outreach/${c.streamId}/contacts/${id}`;
   go(where, `${c.organisation || "Contact"} moved to ${STAGES[stage as keyof typeof STAGES]}.`);
 }
 
@@ -516,7 +520,7 @@ const REPLY_OUTCOMES = {
 
 /** Chris says what a reply means; it leaves step 1 of Today. */
 export async function handleReply(replyId: string, outcome: string, back = "/admin/outreach#step-1") {
-  const to = /^\/admin\/outreach#[\w-]+$/.test(back) ? back : "/admin/outreach#step-1";
+  const to = SAFE_BACK.test(back) ? back : "/admin/outreach#step-1";
   const staff = await requireEditor();
   if (!(outcome in REPLY_OUTCOMES)) throw new Error("Bad outcome");
   const { data: r } = await db().from("outreach_replies").select("*").eq("id", replyId).single();
@@ -539,4 +543,31 @@ export async function handleReply(replyId: string, outcome: string, back = "/adm
   await log(staff, "Outreach reply recorded", `${who}: ${label}`);
   const more = outcome === "interested" && SENDS_FOR_REAL ? " Tess has a copy of the reply in her inbox to answer." : "";
   go(to, `${who}: ${label}.${more}`);
+}
+
+/* ---------- Marketing batches (lib/marketing.ts) ---------- */
+
+/** Starts the next batch of 20 for a market, once the current one is done. */
+export async function startBatch(marketId: string) {
+  const staff = await requireEditor();
+  const back = `/admin/outreach?market=${marketId}`;
+  const view = await loadMarket((await loadMarkets())?.find((m) => m.id === marketId) ?? go(back, NOT_SET_UP));
+  if (!view.batchesOn) go(back, "Batches need the 0012 database file run first.");
+  if (view.batch && view.done < view.inBatch.length)
+    go(back, `Finish batch ${view.batch.number} first: ${view.inBatch.length - view.done} still to do.`);
+  const ids = await pickNext(marketId);
+  if (ids.length === 0) go(back, "Nothing left to research for this market. Add more in Research.");
+  const now = new Date().toISOString();
+  if (view.batch) await db().from("outreach_batches").update({ finished_at: now }).eq("id", view.batch.id);
+  const { data: b, error } = await db()
+    .from("outreach_batches")
+    .insert({ stream_id: marketId, number: view.nextNumber, started_by: staff.name })
+    .select("id")
+    .single();
+  if (error?.code === "23505") go(back, "Someone else has just started this batch.");
+  if (error) throw error;
+  const { error: e2 } = await db().from("outreach_contacts").update({ batch_id: b.id, updated_at: now }).in("id", ids);
+  if (e2) throw e2;
+  await log(staff, "Marketing batch started", `${view.market.name}: batch ${view.nextNumber}, ${ids.length} contacts`);
+  go(`${back}#step-1`, `Batch ${view.nextNumber} started: ${ids.length} to work through.`);
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // Courses (the cards), the planner, and for those allowed Trainers, Money
-// owed, Outreach and Settings, with the current one highlighted.
+// owed, Research, Marketing and Settings, with the current one highlighted.
 export default function AdminNav({ money, trainers, outreach, settings }: { money: boolean; trainers: boolean; outreach: boolean; settings: boolean }) {
   const path = usePathname();
   const LINKS = [
@@ -12,10 +12,13 @@ export default function AdminNav({ money, trainers, outreach, settings }: { mone
     ...(trainers ? [{ href: "/admin/course-list", label: "Course list" }] : []),
     ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
     ...(money ? [{ href: "/admin/money", label: "Money owed" }] : []),
-    ...(outreach ? [{ href: "/admin/outreach", label: "Outreach" }] : []),
+    ...(outreach ? [{ href: "/admin/research", label: "Research" }] : []),
+    ...(outreach ? [{ href: "/admin/outreach", label: "Marketing" }] : []),
     ...(settings ? [{ href: "/admin/settings", label: "Settings" }] : []),
   ];
-  const current = LINKS.slice(1).find((l) => path.startsWith(l.href))?.href ?? "/admin";
+  // A market's list, wording and contacts (/admin/outreach/<market>/…) belong to Research.
+  const here = /^\/admin\/outreach\/[^/]+/.test(path) ? "/admin/research" : path;
+  const current = LINKS.slice(1).find((l) => here.startsWith(l.href))?.href ?? "/admin";
   return (
     <nav className="admin-nav" aria-label="Admin">
       {LINKS.map((l) => (
