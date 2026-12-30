@@ -42,7 +42,7 @@ function StatusButtons({ c }: { c: TodayContact }) {
 }
 
 /** One reply the site received, with what it means. */
-function ReplyCard({ r }: { r: OpenReply }) {
+function ReplyCard({ r, back }: { r: OpenReply; back: string }) {
   const pick = [
     ["interested", "Interested", "btn-primary"],
     ["replied", "Noted, nothing more", "btn-secondary"],
@@ -51,7 +51,7 @@ function ReplyCard({ r }: { r: OpenReply }) {
     ["ignore", "Nothing to do", "btn-secondary"],
   ] as const;
   return (
-    <li className="today-reply">
+    <li className="today-reply today-anchor" id={`r-${r.id}`}>
       <div>
         <strong>{r.contact ? <Link href={contactLink(r.contact)}>{r.contact.organisation || r.contact.email}</Link> : r.fromName || r.fromEmail}</strong>{" "}
         <span className="form-note">
@@ -63,7 +63,7 @@ function ReplyCard({ r }: { r: OpenReply }) {
       </div>
       <div className="admin-actions">
         {pick.map(([o, label, cls]) => (
-          <form key={o} action={handleReply.bind(null, r.id, o)}>
+          <form key={o} action={handleReply.bind(null, r.id, o, back)}>
             <button className={`btn btn-small ${cls}`}>{label}</button>
           </form>
         ))}
@@ -127,7 +127,10 @@ export default async function OutreachPage({ searchParams }: Props) {
                 </p>
                 {replies.length ? (
                   <ul className="today-list">
-                    {replies.map((r) => <ReplyCard key={r.id} r={r} />)}
+                    {replies.map((r, i) => {
+                      const nextId = replies[i + 1]?.id ?? replies[i - 1]?.id;
+                      return <ReplyCard key={r.id} r={r} back={nextId ? `/admin/outreach#r-${nextId}` : "/admin/outreach#step-1"} />;
+                    })}
                   </ul>
                 ) : (
                   <Done>No replies waiting.</Done>
@@ -209,8 +212,12 @@ export default async function OutreachPage({ searchParams }: Props) {
             {today.toCheck.length ? (
               <>
                 <ul className="today-list">
-                  {today.toCheck.map((c) => (
-                    <li key={c.id}>
+                  {today.toCheck.map((c, i) => {
+                    // After a button, land on the entry that comes next (this one will have gone).
+                    const nextId = today.toCheck[i + 1]?.id ?? today.toCheck[i - 1]?.id;
+                    const back = nextId ? `/admin/outreach#c-${nextId}` : "/admin/outreach#step-2";
+                    return (
+                    <li key={c.id} id={`c-${c.id}`} className="today-anchor">
                       <div>
                         <strong><Link href={contactLink(c)}>{c.organisation || c.email}</Link></strong>{" "}
                         <span className="form-note">
@@ -231,19 +238,20 @@ export default async function OutreachPage({ searchParams }: Props) {
                       <form action={confirmEmail.bind(null, c.id)} className="admin-inline-form">
                         <input type="hidden" name="email" value={c.email ?? ""} />
                         <input type="hidden" name="email_type" value={c.emailType} />
-                        <input type="hidden" name="back" value="/admin/outreach#step-2" />
+                        <input type="hidden" name="back" value={back} />
                         <SourcePicker />
                         <button className="btn btn-primary btn-small">It&apos;s right</button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", "/admin/outreach#step-2")} formNoValidate>
+                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "phone", back)} formNoValidate>
                           Can&apos;t find it: phone list
                         </button>
-                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", "/admin/outreach#step-2")} formNoValidate>
+                        <button className="btn btn-secondary btn-small" formAction={setStage.bind(null, c.id, "set_aside", back)} formNoValidate>
                           Not for us: set aside
                         </button>
                       </form>
                       <p className="form-note">Address type: {EMAIL_TYPES[c.emailType]}. If it&apos;s a different address on the website, open them and change it there.</p>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 {today.toCheckTotal > today.toCheck.length && (
                   <p className="form-note">

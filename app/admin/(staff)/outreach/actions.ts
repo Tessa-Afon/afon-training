@@ -515,7 +515,8 @@ const REPLY_OUTCOMES = {
 } as const;
 
 /** Chris says what a reply means; it leaves step 1 of Today. */
-export async function handleReply(replyId: string, outcome: string) {
+export async function handleReply(replyId: string, outcome: string, back = "/admin/outreach#step-1") {
+  const to = /^\/admin\/outreach#[\w-]+$/.test(back) ? back : "/admin/outreach#step-1";
   const staff = await requireEditor();
   if (!(outcome in REPLY_OUTCOMES)) throw new Error("Bad outcome");
   const { data: r } = await db().from("outreach_replies").select("*").eq("id", replyId).single();
@@ -537,5 +538,5 @@ export async function handleReply(replyId: string, outcome: string) {
   await db().from("outreach_replies").update({ handled_at: now, handled_by: staff.name, outcome: label }).eq("id", replyId);
   await log(staff, "Outreach reply recorded", `${who}: ${label}`);
   const more = outcome === "interested" && SENDS_FOR_REAL ? " Tess has a copy of the reply in her inbox to answer." : "";
-  go("/admin/outreach#step-1", `${who}: ${label}.${more}`);
+  go(to, `${who}: ${label}.${more}`);
 }

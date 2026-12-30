@@ -467,6 +467,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .outreach-dl dd { margin: 0; overflow-wrap: anywhere; }
 /* Outreach Today */
 .today-step { border-top: 1px solid var(--line); padding-top: 18px; scroll-margin-top: 72px; }
+.today-anchor { scroll-margin-top: 72px; }
 /* The Today page keeps its place after a button, so the notice stays in view. */
 .today-notice { position: sticky; top: 8px; z-index: 5; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
 .today-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
