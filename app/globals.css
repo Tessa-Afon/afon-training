@@ -465,3 +465,4 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .outreach-dl div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 8px; }
 .outreach-dl dt { color: var(--ink-soft); }
 .outreach-dl dd { margin: 0; overflow-wrap: anywhere; }
+.admin-upload { display: grid; gap: 10px; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; }

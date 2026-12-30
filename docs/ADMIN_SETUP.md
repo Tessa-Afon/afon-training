@@ -332,3 +332,30 @@ to a short form (`/feedback/<link>`): overall, content fit and trainer out
 of 5, would they recommend it, and comments, all optional, one answer per
 person. Results show at the foot of the course's register, for owner and
 admin.
+
+## 13. Trainer hub, course packs and claims
+
+**Admin → Trainer hub** (30 Dec 2026, Sprint 3 of the build plan). Each
+trainer on the Trainers list has a hub; a trainer signs in and sees only
+their own (their staff sign-in's trainer name must match their name on the
+Trainers list). It holds:
+
+- **Documents**: DBS, insurance, qualifications, signed agreement, right
+  to work, each with the date it runs out. The trainer (or Chris) uploads
+  them; Chris opens each, checks it and marks it checked. A trainer is
+  "ready to deliver" once DBS, insurance and agreement are checked and in
+  date; the hub warns 30 days before one runs out.
+- **Courses signed off**: Chris signs a trainer off for each course on the
+  course list they'll deliver. That opens the course pack to them.
+- **Share of fees**: open courses (default 60%) and in-house (default 70%).
+
+Files are kept in a private Supabase Storage bucket, `afon-files`, and
+uploaded straight from the browser (up to 50 MB each, the free-plan limit;
+1 GB in all). Downloads are 5-minute links; nothing is public. The hub
+page shows how much is stored, and warns past 800 MB.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0010_trainer_hub.sql` on the sandbox project (and
+   on live at go-live). It adds five empty tables, two share columns on
+   trainers, and the private `afon-files` bucket. Safe to run twice.
+   Needs 0006 and 0009 first.
