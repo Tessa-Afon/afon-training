@@ -1,0 +1,47 @@
+/* Compact admin (Peter, 30 Dec 2026): "apply those principles across the
+ * admin dashboard": less padding and depth, smaller controls, so lists
+ * and forms need far less scrolling. Professional, dense, nothing hidden.
+ * Loaded only by the staff admin layout, so the public site is unchanged.
+ * Everything is scoped under .admin and overrides the shared rules in
+ * app/globals.css. */
+
+.admin-header .wrap { padding-block: 10px; }
+.admin-main .wrap { padding-block: 18px 40px; gap: 16px; }
+.admin-title { gap: 8px; }
+.admin-title h1 { font-size: clamp(1.35rem, 2.4vw, 1.7rem); }
+.admin-title .form-note { margin-top: 2px; }
+.admin-back { margin: 0; }
+
+/* Buttons */
+.admin .btn { padding: 8px 14px; font-size: 0.95rem; border-width: 1.5px; }
+.admin .btn-small { padding: 5px 11px; font-size: 0.88rem; }
+.admin-actions { gap: 6px; }
+
+/* Cards and panels */
+.admin-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.admin-card, .admin-panel { padding: 14px 16px; gap: 8px; border-radius: 10px; }
+.admin-card-head h2 { font-size: 1.05rem; }
+.admin-card-when { font-size: 0.88rem; margin: 0; }
+.admin-flags { gap: 2px; font-size: 0.88rem; margin: 0; }
+
+/* Sections */
+.admin-section { gap: 8px; }
+.admin-section > h2 { font-size: 1.15rem; }
+.admin .form-note { font-size: 0.88rem; }
+.admin-notice, .admin-warning { padding: 8px 12px; font-size: 0.95rem; }
+
+/* Forms */
+.admin .site-form { gap: 12px; }
+.admin .site-form fieldset { gap: 10px; }
+.admin .site-form legend { font-size: 1rem; }
+.admin .field { gap: 3px; }
+.admin .field-row { gap: 10px; }
+.admin .field label { font-size: 0.88rem; }
+.admin .field input, .admin .field textarea, .admin .field select { padding: 6px 10px; font-size: 0.95rem; }
+
+/* Tables */
+.admin-table th, .admin-table td, .admin-invoices th, .admin-invoices td { padding: 5px 8px 5px 0; }
+
+/* Booking rows on the course pages */
+.admin-bookings { gap: 6px; }
+.admin-booking > summary { padding: 9px 12px; gap: 6px 12px; }
