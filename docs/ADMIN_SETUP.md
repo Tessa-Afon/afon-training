@@ -287,3 +287,22 @@ Register your interest forms now also save to the database
    `supabase/migrations/0008_course_interest.sql` on the sandbox project
    (and on live when this goes live). Two empty tables; safe to run twice.
 
+
+## 12. Customers, attendance, certificates and feedback
+
+**Admin → Customers** (owner and admin, 30 Dec 2026, Sprint 2 of the
+build plan) lists every organisation that has booked, newest course first,
+with the people who booked and attended. It fills itself from bookings,
+bespoke courses and outreach contacts marked Interested or Booked: each
+morning, or by **Bring in new bookings**. Organisations are matched by
+code, else by name with case and punctuation ignored; people by email,
+else by name within the organisation. Each attendee named on a booking
+gets a place on that course date. If an organisation comes in twice,
+open one and **Merge** it into the other.
+
+1. **Database:** in the Supabase SQL Editor, paste and run
+   `supabase/migrations/0009_customers.sql` on the sandbox project (and on
+   live at go-live). It adds four empty tables (organisations, people,
+   attendance, feedback) and an organisation link on bookings and bespoke
+   courses. Safe to run twice. Needs 0007 (outreach) run first.
+2. Press **Bring in new bookings** once to fill it from the bookings so far.
