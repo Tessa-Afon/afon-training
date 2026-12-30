@@ -159,6 +159,8 @@ export type Contact = {
   lastStep: number;
   lastSentAt: string | null;
   createdAt: string;
+  /** Marketing batch (0012), null when not in one. */
+  batchId: string | null;
 };
 
 export type Send = { id: string; email: string; subject: string; sentAt: string; sentBy: string; ok: boolean; test: boolean; error: string | null };
@@ -229,6 +231,7 @@ export const toContact = (r: any): Contact => ({
   lastStep: r.last_step,
   lastSentAt: r.last_sent_at,
   createdAt: r.created_at,
+  batchId: r.batch_id ?? null,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

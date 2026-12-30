@@ -475,4 +475,14 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .today-list > li { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
 .today-email { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .today-done { margin: 0; color: #1F5E3A; font-weight: 500; }
+/* Marketing: market tabs, batch progress (30 Dec 2026). */
+.market-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 24px 0 8px; }
+.market-tab { padding: 8px 14px; border: 1px solid var(--plum); border-radius: 999px; color: var(--plum); text-decoration: none; font-weight: 500; }
+.market-tab-on { background: var(--plum); color: var(--white); }
+.market-tabs-gap { margin-left: 12px; font-size: 0.9rem; opacity: 0.8; }
+.batch-progress { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0; }
+.batch-progress > span { display: block; height: 100%; background: #2E7D4F; }
+.today-done-box { display: grid; gap: 10px; justify-items: start; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); margin: 8px 0; }
+.today-done-box p { margin: 0; }
+.research-figures { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; }
 .today-list .admin-inline-form input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; min-width: 0; width: 18em; max-width: 100%; }
