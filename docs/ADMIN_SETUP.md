@@ -472,3 +472,9 @@ shows only the name, course, date and trainer. People with no email
 address: **Download** the PDF and send it by hand. The wording is
 "attendance" and "may count towards your CPD" only: never "accredited" or
 "certified competent".
+
+**Feedback** (30 Dec 2026). Each certificate email carries a private link
+to a short form (`/feedback/<link>`): overall, content fit and trainer out
+of 5, would they recommend it, and comments, all optional, one answer per
+person. Results show at the foot of the course's register, for owner and
+admin.
