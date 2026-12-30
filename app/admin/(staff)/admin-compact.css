@@ -1,0 +1,87 @@
+/* Compact admin (Peter, 30 Dec 2026): "apply those principles across the
+ * admin dashboard": less padding and depth, smaller controls, so lists
+ * and forms need far less scrolling. Professional, dense, nothing hidden.
+ * Loaded only by the staff admin layout, so the public site is unchanged.
+ * Everything is scoped under .admin and overrides the shared rules in
+ * app/globals.css. */
+
+.admin-header .wrap { padding-block: 10px; }
+.admin-main .wrap { padding-block: 18px 40px; gap: 16px; }
+.admin-title { gap: 8px; }
+.admin-title h1 { font-size: clamp(1.35rem, 2.4vw, 1.7rem); }
+.admin-title .form-note { margin-top: 2px; }
+.admin-back { margin: 0; }
+
+/* Buttons */
+.admin .btn { padding: 8px 14px; font-size: 0.95rem; border-width: 1.5px; }
+.admin .btn-small { padding: 5px 11px; font-size: 0.88rem; }
+.admin-actions { gap: 6px; }
+
+/* Cards and panels */
+.admin-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.admin-card, .admin-panel { padding: 14px 16px; gap: 8px; border-radius: 10px; }
+.admin-card-head h2 { font-size: 1.05rem; }
+.admin-card-when { font-size: 0.88rem; margin: 0; }
+.admin-flags { gap: 2px; font-size: 0.88rem; margin: 0; }
+
+/* Sections */
+.admin-section { gap: 8px; }
+.admin-section > h2 { font-size: 1.15rem; }
+.admin .form-note { font-size: 0.88rem; }
+.admin-notice, .admin-warning { padding: 8px 12px; font-size: 0.95rem; }
+
+/* Forms */
+.admin .site-form { gap: 12px; }
+.admin .site-form fieldset { gap: 10px; }
+.admin .site-form legend { font-size: 1rem; }
+.admin .field { gap: 3px; }
+.admin .field-row { gap: 10px; }
+.admin .field label { font-size: 0.88rem; }
+.admin .field input, .admin .field textarea, .admin .field select { padding: 6px 10px; font-size: 0.95rem; }
+
+/* Tables */
+.admin-table th, .admin-table td, .admin-invoices th, .admin-invoices td { padding: 5px 8px 5px 0; }
+
+/* Booking rows on the course pages */
+.admin-bookings { gap: 6px; }
+.admin-booking > summary { padding: 9px 12px; gap: 6px 12px; }
+.trainer-notes { white-space: pre-line; }
+
+/* Header on one line where it fits (Peter, 30 Dec 2026: "lots of space at
+ * the top"): brand, menu, then who's signed in, all smaller. */
+.admin-header .wrap { padding-block: 6px; gap: 6px 16px; flex-wrap: wrap; justify-content: flex-start; }
+.admin-header .brand { font-size: 1.02rem; gap: 8px; }
+.admin-header .brand svg { width: 26px; height: 26px; }
+.admin-header .admin-nav { gap: 2px; flex: 1 1 auto; }
+.admin-header .admin-nav a { padding: 3px 10px; font-size: 0.88rem; }
+.admin-header .admin-user { gap: 10px; font-size: 0.82rem; margin-left: auto; }
+.admin-header .admin-role { font-size: 0.68rem; padding: 1px 6px; }
+
+/* Marketing top: title, one-line note and the sandbox reminder together. */
+.marketing-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.marketing-top h1 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.6rem); }
+.marketing-top .form-note { margin: 0; }
+.marketing-sandbox { margin: 0; padding: 2px 10px; border-radius: 999px; background: #FDEFD3; color: #6B4200; font-size: 0.82rem; font-weight: 600; }
+.admin .today-step { padding-top: 10px; }
+.marketing-replies-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
+.marketing-replies-line .form-note { margin: 0; }
+.marketing-replies-line .admin-inline-form input { padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; width: 16em; max-width: 100%; }
+.admin .market-tabs { margin: 6px 0 0; gap: 6px; }
+.admin .market-tab { padding: 3px 11px; font-size: 0.88rem; }
+.batch-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.batch-line h2 { margin: 0; font-size: 1.15rem; }
+.batch-line .batch-progress { flex: 0 1 200px; min-width: 120px; margin: 0; height: 8px; }
+.batch-line .form-note { margin: 0; }
+.step-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.step-line h2 { margin: 0; font-size: 1.15rem; }
+.step-line .form-note { margin: 0; }
+
+/* Step 1 rows: name and email on one line, smaller details. */
+.check-head strong { font-size: 0.98rem; }
+.check-head .today-email { font-size: 0.9rem; font-weight: 500; }
+.admin .today-list > li { padding: 6px 12px; gap: 4px; }
+.admin .check-who .form-note { font-size: 0.8rem; }
+
+/* A little wider for the admin, so the header fits on one line and rows
+ * have room on a laptop or desktop screen. */
+.admin .wrap { max-width: 1260px; }

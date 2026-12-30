@@ -16,8 +16,8 @@ export type BookingCourse = {
   maxPlaces: number;
   /** Places left, when the site counts bookings; null otherwise. */
   placesLeft: number | null;
-  /** Formatted payment due date, or null if the course is under 6 weeks away. */
-  paymentDueLabel: string | null;
+  /** When payment is due, as a phrase: "within 14 days of our invoice, …" (lib/booking.ts). */
+  paymentDue: string;
 };
 
 type Status = "idle" | "sending" | "sent" | "error";
@@ -37,9 +37,7 @@ export default function BookingForm({ course }: { course: BookingCourse }) {
   const [places, setPlaces] = useState(1);
   const [namesNow, setNamesNow] = useState(false);
   const total = gbp(places * course.pricePerPerson);
-  const paymentDue = course.paymentDueLabel
-    ? `6 weeks before the course (by ${course.paymentDueLabel})`
-    : "on receipt of invoice (the course is less than 6 weeks away)";
+  const paymentDue = course.paymentDue;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

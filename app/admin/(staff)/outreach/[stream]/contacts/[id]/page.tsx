@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SourcePicker } from "../../../SourcePicker";
 import { notFound } from "next/navigation";
 import { canEdit, requireStaff } from "@/lib/staff";
 import { db } from "@/lib/supabase/admin";
@@ -122,8 +123,7 @@ export default async function ContactPage({ params, searchParams }: Props) {
                     </select>
                   </div>
                   <div className="field">
-                    <label htmlFor="cf-where">Where you confirmed it</label>
-                    <input id="cf-where" name="confirmed_source" placeholder="e.g. practice website, Contact us page" required />
+                    <SourcePicker id="cf-where" />
                   </div>
                 </div>
                 <div className="admin-actions">
