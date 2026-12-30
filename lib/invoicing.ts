@@ -3,7 +3,7 @@
 // reminders. Server only.
 import { findCourse, formatDate, formatPrice, formatTimeRange, type Course } from "./courses";
 import { ukToday } from "./availability";
-import { paymentDueDate } from "./booking";
+import { paymentDueDate, paymentTermsDays as termsFor } from "./booking";
 import { db } from "./supabase/admin";
 import { ADMIN_EMAIL, CONTACT_PHONE, SITE_NAME } from "./site";
 import type { Booking, InvoiceStatus } from "./admin-data";
@@ -151,9 +151,10 @@ ${ADMIN_EMAIL} · ${CONTACT_PHONE}`;
 
 const invoiceTo = (b: Booking) => b.invoice_email || b.email;
 
-/** Payment terms: due 6 weeks before the course, or on receipt if sooner. */
+/** Payment terms (Peter, 30 Dec 2026): 14 days after the invoice, or on
+ *  receipt when the course is less than two weeks away. */
 export function paymentTermsDays(courseDate: string, today = ukToday()): number {
-  return Math.max(0, daysBetween(today, paymentDueDate(courseDate)));
+  return termsFor(courseDate, today);
 }
 
 export type RaiseResult = {
@@ -194,7 +195,7 @@ export async function raiseInvoice(b: Booking, places: number, sendByEmail: bool
       places,
       amount: places * price,
       dated_on: today,
-      due_on: invoice.due_on ?? paymentDueDate(b.course_date),
+      due_on: invoice.due_on ?? paymentDueDate(b.course_date, today),
       status: invoice.status ?? "Draft",
       due_value: places * price,
     })
@@ -207,7 +208,7 @@ export async function raiseInvoice(b: Booking, places: number, sendByEmail: bool
   let emailed = false;
   let emailError: string | undefined;
   if (sendByEmail) {
-    const due = invoice.due_on ?? paymentDueDate(b.course_date);
+    const due = invoice.due_on ?? paymentDueDate(b.course_date, today);
     try {
       await emailInvoice(invoice.url, {
         to: invoiceTo(b),
