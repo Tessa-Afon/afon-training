@@ -50,7 +50,7 @@ export default async function StreamPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <p className="admin-back"><Link href="/admin/outreach">← Outreach</Link></p>
+      <p className="admin-back"><Link href="/admin/research">← Research</Link> · <Link href={`/admin/outreach?market=${id}`}>Marketing</Link></p>
       <div className="admin-title">
         <div>
           <h1>{stream.name}</h1>
