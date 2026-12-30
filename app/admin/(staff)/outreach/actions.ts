@@ -18,6 +18,7 @@ import {
   SENDS_FOR_REAL,
   STATUSES,
   compose,
+  confirmSourceFrom,
   dueNow,
   loadStream,
   loadStreamData,
@@ -28,9 +29,9 @@ import {
   toContact,
   unsubscribe,
 } from "@/lib/outreach";
+import { replyAddress } from "@/lib/outreach-replies";
 import { requireEditor, type Staff } from "@/lib/staff";
 import { db } from "@/lib/supabase/admin";
-import { TESS_EMAIL } from "@/lib/site";
 
 function go(path: string, notice: string): never {
   revalidatePath("/admin/outreach", "layout");
@@ -280,10 +281,10 @@ export async function confirmEmail(id: string, form: FormData) {
   const back = backTo(form, `/admin/outreach/${c.streamId}/contacts/${id}`);
   const done = backTo(form, `/admin/outreach/${c.streamId}`);
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const where = String(form.get("confirmed_source") ?? "").trim().slice(0, 300);
+  const where = confirmSourceFrom(form);
   const type = String(form.get("email_type") ?? "unknown");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) go(back, "That isn't an email address.");
-  if (!where) go(back, "Say where you confirmed it (e.g. the practice website's contact page).");
+  if (!where) go(back, "You picked Somewhere else: say where you saw it.");
   if (type === "clinical") go(back, "A clinical mailbox can't be used for marketing. Find a general or admin address, or move them to the phone list.");
   const { error } = await db()
     .from("outreach_contacts")
@@ -462,7 +463,7 @@ export async function sendBatch(streamId: string, form: FormData) {
     const m = compose(stream, step, contact);
     const to = SENDS_FOR_REAL ? contact.email : staff.email;
     const subject = SENDS_FOR_REAL ? m.subject : `[Sandbox test for ${contact.email}] ${m.subject}`;
-    const error = await sendEmailWithError({ from: OUTREACH_FROM, replyTo: TESS_EMAIL, to, subject, text: m.text, headers: m.headers });
+    const error = await sendEmailWithError({ from: OUTREACH_FROM, replyTo: replyAddress(contact.id), to, subject, text: m.text, headers: m.headers });
     await db().from("outreach_sends").insert({
       contact_id: contact.id,
       step_id: step.id,
@@ -498,4 +499,40 @@ export async function sendBatch(streamId: string, form: FormData) {
     left && `${left} more are due: send another batch${SENDS_FOR_REAL ? " (or tomorrow if today's limit is reached)" : ""}.`,
   ].filter(Boolean);
   go(`/admin/outreach/${streamId}`, parts.join(" "));
+}
+
+/* ---------- Replies read by the site (lib/outreach-replies.ts) ---------- */
+
+const REPLY_OUTCOMES = {
+  interested: "Interested",
+  replied: "Replied (noted, nothing more)",
+  not_interested: "Not interested",
+  unsubscribed: "Unsubscribed",
+  ignore: "Nothing to do",
+} as const;
+
+/** Chris says what a reply means; it leaves step 1 of Today. */
+export async function handleReply(replyId: string, outcome: string) {
+  const staff = await requireEditor();
+  if (!(outcome in REPLY_OUTCOMES)) throw new Error("Bad outcome");
+  const { data: r } = await db().from("outreach_replies").select("*").eq("id", replyId).single();
+  if (!r) go("/admin/outreach", "That reply has gone.");
+  if (r.handled_at) go("/admin/outreach", "That reply was already dealt with.");
+  const now = new Date().toISOString();
+  const who = r.from_email as string;
+  if (outcome === "unsubscribed") {
+    let email = who;
+    if (r.contact_id) {
+      const { data: c } = await db().from("outreach_contacts").select("email").eq("id", r.contact_id).single();
+      if (c?.email) email = c.email;
+    }
+    if (email) await unsubscribe(email, `Asked by reply (recorded by ${staff.name})`);
+  } else if (outcome !== "ignore" && r.contact_id) {
+    await db().from("outreach_contacts").update({ status: outcome, updated_at: now }).eq("id", r.contact_id);
+  }
+  const label = REPLY_OUTCOMES[outcome as keyof typeof REPLY_OUTCOMES];
+  await db().from("outreach_replies").update({ handled_at: now, handled_by: staff.name, outcome: label }).eq("id", replyId);
+  await log(staff, "Outreach reply recorded", `${who}: ${label}`);
+  const more = outcome === "interested" && SENDS_FOR_REAL ? " Tess has a copy of the reply in her inbox to answer." : "";
+  go("/admin/outreach", `${who}: ${label}.${more}`);
 }
