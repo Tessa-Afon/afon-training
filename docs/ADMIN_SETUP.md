@@ -462,3 +462,13 @@ match, and presses **Confirm the register is right**. Only confirmed
 attendances get a certificate and count for the trainer's share; once
 confirmed, the trainer can't change a mark and Chris can **Reopen** one
 (not after a certificate is issued). Trainers see only their own courses.
+
+**Certificates** (owner and admin, 30 Dec 2026). Once a register is
+confirmed, **Issue and email certificates** on it gives each confirmed
+attendee a certificate of attendance (number like AFT-C-27-7K3M9, PDF
+drawn by the site) and emails it from bookings@. Anyone can check one at
+`/certificates/<number>` (or type the number in at `/certificates`): it
+shows only the name, course, date and trainer. People with no email
+address: **Download** the PDF and send it by hand. The wording is
+"attendance" and "may count towards your CPD" only: never "accredited" or
+"certified competent".
