@@ -29,16 +29,16 @@ export default async function ResearchPage() {
         <div className="admin-card-head">
           <h2><Link href={`/admin/outreach/${m.id}`}>{m.name}</Link></h2>
         </div>
-        <p className="admin-card-when">{m.who}</p>
-        <ul className="research-figures form-note">
-          <li>Waiting to go to Marketing</li><li><strong>{f.toResearch}</strong>{f.toResearch > 0 ? ` (${f.withEmail} with an email)` : ""}</li>
-          <li>In Marketing batches</li><li>{f.inMarketing}</li>
-          <li>Emailed</li><li>{f.emailed}</li>
-          <li>Phone list</li><li>{f.phone}</li>
-          <li>Set aside</li><li>{f.setAside}</li>
-          <li>{m.kind === "recruitment" ? "Interested" : "Interested or booked"}</li><li>{f.interested}</li>
-          <li>Everyone on the list</li><li>{f.total}</li>
-        </ul>
+        <p className="admin-card-when research-who">{m.who}</p>
+        <dl className="research-figures">
+          <div title={`${f.withEmail} of them with an email`}><dt>Waiting</dt><dd>{f.toResearch}</dd></div>
+          <div><dt>In batches</dt><dd>{f.inMarketing}</dd></div>
+          <div><dt>Emailed</dt><dd>{f.emailed}</dd></div>
+          <div><dt>Phone list</dt><dd>{f.phone}</dd></div>
+          <div><dt>Set aside</dt><dd>{f.setAside}</dd></div>
+          <div><dt>Interested</dt><dd>{f.interested}</dd></div>
+        </dl>
+        <p className="form-note">{f.total} on the list{f.toResearch > 0 ? `, ${f.withEmail} waiting with an email` : ""}.</p>
         <div className="admin-actions">
           <Link className="btn btn-primary btn-small" href={`/admin/outreach/${m.id}/add`}>Add research</Link>
           <Link className="btn btn-secondary btn-small" href={`/admin/outreach/${m.id}`}>List and wording</Link>
@@ -64,13 +64,13 @@ export default async function ResearchPage() {
       </div>
       <section className="admin-section">
         <h2>Markets</h2>
-        <div className="admin-cards">{sales.map(card)}</div>
+        <div className="admin-cards research-cards">{sales.map(card)}</div>
       </section>
       {recruiting.length > 0 && (
         <section className="admin-section">
           <h2>Trainer recruitment</h2>
           <p className="form-note">Trainers we might work with. They get the trainer invitation, never course emails.</p>
-          <div className="admin-cards">{recruiting.map(card)}</div>
+          <div className="admin-cards research-cards">{recruiting.map(card)}</div>
         </section>
       )}
       <p className="form-note admin-footnote">
