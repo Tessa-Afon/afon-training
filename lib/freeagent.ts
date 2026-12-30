@@ -13,6 +13,7 @@
 import { db } from "./supabase/admin";
 import { EMAIL_CONFIGURED, sendEmailWithError } from "./email";
 import { BOOKINGS_EMAIL } from "./site";
+import { sandboxAddress } from "./sandbox-mail";
 
 const CLIENT_ID = process.env.FREEAGENT_CLIENT_ID;
 const CLIENT_SECRET = process.env.FREEAGENT_CLIENT_SECRET;
@@ -313,7 +314,9 @@ async function sendWithPdf(url: string, email: EmailContent, kind: "invoice" | "
   if (!EMAIL_CONFIGURED) {
     const { filename: _f, ...rest } = email;
     void _f;
-    await request("POST", `${url}/send_email`, { [kind]: { email: rest } });
+    // On the sandbox, customers' addresses are swapped for the tester's here too.
+    const routed = await sandboxAddress(rest);
+    await request("POST", `${url}/send_email`, { [kind]: { email: { ...routed, to: ([] as string[]).concat(routed.to).join(", ") } } });
     return;
   }
   const { pdf } = await request<{ pdf: { content: string } }>("GET", `${url}/pdf`);

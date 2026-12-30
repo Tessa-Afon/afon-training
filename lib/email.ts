@@ -5,6 +5,7 @@
 import { BOOKING_TEAM, BOOKINGS_EMAIL, CONTACT_PHONE, SITE_NAME } from "./site";
 import { formatDate, formatPrice } from "./courses";
 import { FREE_CANCELLATION_DAYS, paymentDueText } from "./booking";
+import { sandboxAddress } from "./sandbox-mail";
 
 const API_KEY = process.env.RESEND_API_KEY;
 const FROM = process.env.EMAIL_FROM ?? `${SITE_NAME} <bookings@afontraining.co.uk>`;
@@ -32,7 +33,9 @@ export async function sendEmail(m: Message): Promise<boolean> {
 }
 
 /** As sendEmail, but returns null when sent or the reason it wasn't. */
-export async function sendEmailWithError(m: Message): Promise<string | null> {
+export async function sendEmailWithError(original: Message): Promise<string | null> {
+  // On the sandbox, customers' addresses are swapped for the tester's.
+  const m = await sandboxAddress(original);
   if (!API_KEY) {
     console.warn(`Email not sent (RESEND_API_KEY not set): ${m.subject}`);
     return "Email isn't set up on this site (RESEND_API_KEY)";
