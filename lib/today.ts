@@ -10,13 +10,15 @@
 // Money owed still lists every unpaid invoice and everything to invoice;
 // this page shows only what's due now.
 import { ukToday } from "./availability";
+import { INVOICE_DAYS_BEFORE } from "./booking";
 import { attendeeLines, type Booking } from "./admin-data";
 import { NAMES_REMINDER_DAYS } from "./daily";
 import { loadInvoices, placesToInvoice, positionFor, type InvoiceRow } from "./invoicing";
 import { db } from "./supabase/admin";
 
-/** Weeks before a course when its invoice should be raised. */
-export const INVOICE_WEEKS = 6;
+/** Weeks before a course when its invoice should be raised (payment is
+ *  then due 14 days after the invoice: lib/booking.ts). */
+export const INVOICE_WEEKS = INVOICE_DAYS_BEFORE / 7;
 
 export function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);

@@ -192,6 +192,11 @@ the job is done:
 - **Attendee names missing:** courses three weeks away or less, after the
   booker has been emailed automatically; **Add names** opens the booking.
 
+**Payment terms (30 Dec 2026, Peter):** invoices are due 14 days after
+the invoice date, or on receipt when the course is less than two weeks
+away (`lib/booking.ts`). Before, payment was due six weeks before the
+course, which made an invoice raised at six weeks due at once.
+
 Money owed still shows every unpaid invoice and everything to invoice;
 Today shows only what's due now. No database change, no morning email yet
 (Peter, 30 Dec: skip the email for now).
