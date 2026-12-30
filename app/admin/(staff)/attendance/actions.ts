@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { VERIFIED_HOW, loadRegister, mayMark, registerCourse } from "@/lib/attendance";
+import { describeIssue, emailCertificate, issueCertificates } from "@/lib/certificates";
 import { describeSync, orgKey, personKey, splitPerson, syncCustomers } from "@/lib/customers";
 import { canEdit, requireStaff, type Staff } from "@/lib/staff";
 import { db } from "@/lib/supabase/admin";
@@ -142,4 +143,21 @@ export async function bringInNames(param: string) {
   const r = await syncCustomers();
   await log(staff, "Customers brought in", describeSync(r));
   go(param, describeSync(r));
+}
+
+/** Issues and emails certificates for everyone confirmed on the register. */
+export async function issueNow(param: string) {
+  const { staff, course } = await allowed(param);
+  if (!canEdit(staff)) throw new Error("Only Chris or Peter can issue certificates");
+  const r = await issueCertificates(course.key, course.date);
+  await log(staff, "Certificates issued", `${course.title}, ${course.date}: ${describeIssue(r)}`, course.key);
+  go(param, describeIssue(r));
+}
+
+export async function resendCertificate(param: string, id: string) {
+  const { staff, course } = await allowed(param);
+  if (!canEdit(staff)) throw new Error("Not allowed");
+  const why = await emailCertificate(id);
+  await log(staff, "Certificate emailed", `${course.title}, ${course.date}${why ? `: ${why}` : ""}`, course.key);
+  go(param, why ? `Not sent: ${why}.` : "Certificate emailed again.");
 }

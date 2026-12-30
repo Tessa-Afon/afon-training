@@ -5,7 +5,7 @@ import { VERIFIED_HOW, loadRegister, mayMark, registerCourse } from "@/lib/atten
 import { NOT_SET_UP } from "@/lib/customers";
 import { formatDate, formatPrice } from "@/lib/courses";
 import { ukToday } from "@/lib/availability";
-import { addPerson, bringInNames, mark, markRestAttended, reopen, verifyRegister } from "../actions";
+import { addPerson, bringInNames, issueNow, mark, markRestAttended, reopen, resendCertificate, verifyRegister } from "../actions";
 
 type Props = { params: Promise<{ course: string }>; searchParams: Promise<{ notice?: string }> };
 
@@ -129,6 +129,50 @@ export default async function RegisterPage({ params, searchParams }: Props) {
                   Fees for checked attendees: {checked.length} × {formatPrice(course.pricePerPerson)} ={" "}
                   {formatPrice(checked.length * course.pricePerPerson)} (before the trainer&apos;s share).
                 </p>
+              )}
+            </section>
+          )}
+
+          {editor && checked.length > 0 && (
+            <section className="admin-section today-step">
+              <h2>3. Certificates</h2>
+              {checked.some((l) => !l.certificateRef || (!l.certificateEmailedAt && l.person.email)) ? (
+                <form action={issueNow.bind(null, param)}>
+                  <p className="form-note">
+                    Issues a certificate of attendance to each checked attendee and emails it from bookings@, with the
+                    link anyone can use to check it.
+                  </p>
+                  <button className="btn btn-primary">
+                    Issue and email certificates ({checked.filter((l) => !l.certificateRef || !l.certificateEmailedAt).length})
+                  </button>
+                </form>
+              ) : (
+                <p className="today-done">✓ Every checked attendee has their certificate.</p>
+              )}
+              {checked.some((l) => l.certificateRef) && (
+                <ul className="today-list">
+                  {checked
+                    .filter((l) => l.certificateRef)
+                    .map((l) => (
+                      <li key={l.id}>
+                        <div>
+                          <strong>{l.person.name}</strong>{" "}
+                          <span className="form-note">
+                            {l.certificateRef} ·{" "}
+                            {l.certificateEmailedAt ? "emailed" : l.person.email ? "not emailed yet" : "no email address: download and send by hand"}
+                          </span>
+                        </div>
+                        <div className="admin-actions">
+                          <a className="btn btn-secondary btn-small" href={`/admin/certificates/${l.certificateRef}`} target="_blank" rel="noreferrer">Download</a>
+                          {l.person.email && (
+                            <form action={resendCertificate.bind(null, param, l.id)}>
+                              <button className="btn btn-secondary btn-small">{l.certificateEmailedAt ? "Email again" : "Email it"}</button>
+                            </form>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                </ul>
               )}
             </section>
           )}
