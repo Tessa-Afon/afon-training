@@ -51,6 +51,14 @@ project later, with the same steps.
 3. Once Resend shows the domain as verified, create an API key with
    "Sending access".
 
+**Sandbox emails (30 Dec 2026):** on the sandbox (and deploy previews),
+no email reaches a customer. Anything addressed outside the team (booking
+confirmations, invoices, reminders, names requests, certificates, feedback
+requests) goes instead to whoever is signed in, or to admin@ when nobody
+is, with "[Sandbox: for <their address>]" at the start of the subject.
+Team mailboxes and staff sign-in addresses still receive theirs, and copies
+to bookings@ are dropped. The live site is unchanged (`lib/sandbox-mail.ts`).
+
 ## 3. Netlify environment variables
 
 In Netlify, **Site configuration → Environment variables**, add these with
@@ -135,11 +143,63 @@ The morning check (marks paid invoices, asks for missing attendee names 3
 weeks before a course) runs by itself at 6am UTC on the live site only.
 On the sandbox, use **Settings → Run the morning check now**.
 
+**How invoices are emailed** (23 Dec 2026). The site emails each invoice,
+credit note and reminder itself, from bookings@afontraining.co.uk through
+Resend, with FreeAgent's PDF attached and a copy to bookings@. Replies go
+to bookings@. FreeAgent still marks the invoice as sent and tracks payment.
+(FreeAgent's own "send email" refuses until its sender address is verified
+in FreeAgent, so it's only used when Resend isn't set up.)
+
+**Going live with invoicing** (at go-live, after the sandbox is tested):
+
+1. At [dev.freeagent.com](https://dev.freeagent.com), open the
+   `Afon Training admin` app and add the live redirect URI:
+   `https://www.afontraining.co.uk/admin/freeagent/callback`.
+2. In Netlify → Site configuration → Environment variables, for the
+   **Production** context: `FREEAGENT_CLIENT_ID` and
+   `FREEAGENT_CLIENT_SECRET` (the same values as the sandbox), and
+   `FREEAGENT_ENV` = `live`. Then redeploy the live site.
+3. In the **live** Supabase project's Table Editor, check there's an
+   `invoices` table. If not, run `0002_invoicing.sql` there once (it isn't
+   written to be run twice).
+4. Sign in to the live admin area as the owner, **Settings → Connect
+   FreeAgent**, and sign in to Tess's real FreeAgent account (not the
+   sandbox company) and approve.
+5. Raise one invoice on a test booking made out to Peter, check the email
+   and PDF arrive, then cancel it with a credit note.
+
 When the real FreeAgent account starts: create a second FreeAgent app (or
 add the live redirect URI), set `FREEAGENT_ENV` to `live` and the live
 client ID and secret for **Production**, redeploy, and connect again from
 Settings. Bookings waiting to be invoiced can then be raised together from
 **Money owed → Invoice all confirmed bookings**.
+
+### Today: what needs doing now (30 Dec 2026)
+
+Owner and admin land on **Admin → Today** after signing in. It lists
+every job due now, one line each with its button, and a line stays until
+the job is done:
+
+- **Bookings to confirm:** every new booking. **Confirm** emails the
+  booker; when the course is six weeks away or less (and FreeAgent is
+  connected) it's **Confirm and invoice**, which also raises and emails
+  the invoice.
+- **Invoices to raise:** confirmed bookings not yet invoiced, from six
+  weeks before the course (straight away if booked later than that), with
+  **Raise and email invoice**. A course on 10 March appears from 27 January.
+- **Payments overdue:** unpaid invoices past their due date, with
+  **Send reminder**.
+- **Attendee names missing:** courses three weeks away or less, after the
+  booker has been emailed automatically; **Add names** opens the booking.
+
+**Payment terms (30 Dec 2026, Peter):** invoices are due 14 days after
+the invoice date, or on receipt when the course is less than two weeks
+away (`lib/booking.ts`). Before, payment was due six weeks before the
+course, which made an invoice raised at six weeks due at once.
+
+Money owed still shows every unpaid invoice and everything to invoice;
+Today shows only what's due now. No database change, no morning email yet
+(Peter, 30 Dec: skip the email for now).
 
 ## Going live later
 
@@ -217,7 +277,43 @@ sign-in; trainer sign-ins are still set up as in step 5.
    Trainers page shows only the trainers from the course list and the
    staff list, and Add trainer says the database isn't set up yet.
 
-## 10. Outreach
+**30 Dec 2026 (Peter): everything about trainers is on this one page,**
+kept apart from Research and Marketing:
+
+- **Add a trainer** (the form) or **Upload a list**: a CSV file, or rows
+  copied from a spreadsheet, with a header row. Name (or First name and
+  Surname) is needed; Email, Phone, Mobile and Notes are optional, and any
+  other column goes into their notes. Names already on the list are left
+  as they are.
+- **Your trainers:** the people already working for Afon.
+- **Trainer research** (at the foot): people being approached (the "New
+  trainers" list from 0012). Add research, the invitation wording and
+  sending are reached from here, and their replies show here, not in
+  Marketing. When someone agrees, **Agreed** adds them to Your trainers
+  and stops further invitations. No database change.
+
+## 10. Research and Marketing (was Outreach)
+
+**30 Dec 2026 (Peter):** Outreach is split in two. **Admin → Research**
+shows the target markets (GP practices, training hubs, dental practices,
+care homes, other organisations), with Add research, the list and its
+wording for each. New trainers are on the Trainers page instead (section 9).
+**Admin → Marketing** shows replies at the top (from every market except
+trainers), then
+one market at a time worked in **batches of 20**: 1. check the emails,
+2. send, 3. calls. The next 20 (best-researched first) can only be started
+when every contact in the batch is emailed, on the phone list, set aside
+or stopped (replied, unsubscribed…); waiting for replies doesn't hold a
+batch up. Run `supabase/migrations/0012_research_marketing.sql` first
+(sandbox now, live at go-live; safe to run twice): it adds batches, the
+dental, care homes and other markets with draft wording (not approved),
+renames the lists, marks new trainers as recruitment, and moves contacts
+researched as dental or care providers from the GP list to their own
+market. The web addresses stay `/admin/outreach/…`.
+
+The rest of this section describes the lists, wording and sending, which
+work as before.
+
 
 Owner and admin can email training hubs, practices and care providers,
 and trainers from **Admin → Outreach** (added 21 Dec 2026). It works like
@@ -251,6 +347,15 @@ WhatsApp messages follow the same rules as email. Needs `DATASOAP_API_KEY`
 in Netlify (the API password from the Data Soap account profile); without
 it numbers are kept as "Not checked" and can't be logged as called.
 
+**Today** (23 Dec 2026). Admin → Outreach opens on one page that lists
+today's jobs across every list, in order: 1. record replies (find the
+sender, press Replied, Interested, Not interested, Bounced or Unsubscribe;
+any of these stops further emails), 2. check emails (best-researched first,
+with the website and a search link; "It's right" needs where it was seen,
+or move them to the phone list), 3. send each list's batch (or a note that
+the wording needs approving), 4. calls with a current TPS/CTPS check. Each
+step says when it's done. The lists sit underneath (`lib/outreach-today.ts`).
+
 On the sandbox nothing goes to contacts: each email goes to the person
 pressing Send, with "[Sandbox test for …]" in the subject (5 at a time).
 
@@ -268,6 +373,47 @@ so they aren't emailed until they've asked to hear from Afon.
    live, because the emails link to it; and `OUTREACH_FROM` can be set in
    Netlify if the sender should be other than
    `Tess Clarke, Afon Training <tessa@afontraining.co.uk>`.
+
+### Replies read by the site (30 Dec 2026)
+
+Tess's Zoho mailbox can't be read by the site, so outreach emails carry a
+reply address on a subdomain Resend receives for us
+(`tess+<contact>@replies.afontraining.co.uk`, shown as "Tess Clarke, Afon
+Training"). Resend passes each reply to `/api/inbound`; the site keeps it,
+marks the contact Replied, adds it to their history and (live site only)
+forwards a copy to Tess to answer. Step 1 of Outreach: today then lists the
+actual replies with Interested / Noted / Not interested / Unsubscribe /
+Nothing to do. Out-of-office replies and short "please remove me" replies
+are dealt with automatically (listed under "Dealt with automatically").
+Tess's own email and Zoho are unchanged. Without `REPLY_DOMAIN` it works as
+before (replies to Tess, recorded by hand).
+
+Setting it up (once):
+1. **Database:** run `supabase/migrations/0011_outreach_replies.sql` in the
+   SQL editor (sandbox now; live at go-live). Safe to run twice.
+2. **Resend → Domains → Add domain:** `replies.afontraining.co.uk`
+   (a new subdomain, never the main domain, which would take Tess's mail
+   from Zoho). Turn on **Receiving** for it. Resend lists the DNS
+   records to add, including one MX record.
+3. **Squarespace → Domains → afontraining.co.uk → DNS:** add exactly the
+   records Resend lists for `replies` (host `replies`, type MX, the value
+   and priority Resend shows). Leave the existing Zoho MX records alone.
+   Wait for Resend to show the domain as verified.
+4. **Resend → Webhooks → Add webhook:** URL
+   `https://dev--cheery-youtiao-478629.netlify.app/api/inbound` while testing
+   on the sandbox (change it to `https://www.afontraining.co.uk/api/inbound`
+   at go-live), event `email.received`. Open the webhook and copy its
+   signing secret.
+5. **Netlify → Site configuration → Environment variables:**
+   `REPLY_DOMAIN` = `replies.afontraining.co.uk` and
+   `RESEND_WEBHOOK_SECRET` = the signing secret. Redeploy.
+6. **Test:** send a sandbox batch (it comes to you), reply to it, and the
+   reply appears in step 1 within a minute.
+
+**Where you saw it** (step 2 and the contact page) is now a list: website
+Contact us page, another page of their website, an NHS directory, phoned
+and confirmed, or they've emailed us from it; "Somewhere else" takes a
+typed answer.
 
 ## 11. Course list and registered interest
 
@@ -326,9 +472,3 @@ shows only the name, course, date and trainer. People with no email
 address: **Download** the PDF and send it by hand. The wording is
 "attendance" and "may count towards your CPD" only: never "accredited" or
 "certified competent".
-
-**Feedback** (30 Dec 2026). Each certificate email carries a private link
-to a short form (`/feedback/<link>`): overall, content fit and trainer out
-of 5, would they recommend it, and comments, all optional, one answer per
-person. Results show at the foot of the course's register, for owner and
-admin.

@@ -1,0 +1,120 @@
+/* Compact admin (Peter, 30 Dec 2026): "apply those principles across the
+ * admin dashboard": less padding and depth, smaller controls, so lists
+ * and forms need far less scrolling. Professional, dense, nothing hidden.
+ * Loaded only by the staff admin layout, so the public site is unchanged.
+ * Everything is scoped under .admin and overrides the shared rules in
+ * app/globals.css. */
+
+.admin-header .wrap { padding-block: 10px; }
+.admin-main .wrap { padding-block: 18px 40px; gap: 16px; }
+.admin-title { gap: 8px; }
+.admin-title h1 { font-size: clamp(1.35rem, 2.4vw, 1.7rem); }
+.admin-title .form-note { margin-top: 2px; }
+.admin-back { margin: 0; }
+
+/* Buttons */
+.admin .btn { padding: 8px 14px; font-size: 0.95rem; border-width: 1.5px; }
+.admin .btn-small { padding: 5px 11px; font-size: 0.88rem; }
+.admin-actions { gap: 6px; }
+
+/* Cards and panels */
+.admin-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.admin-card, .admin-panel { padding: 14px 16px; gap: 8px; border-radius: 10px; }
+.admin-card-head h2 { font-size: 1.05rem; }
+.admin-card-when { font-size: 0.88rem; margin: 0; }
+.admin-flags { gap: 2px; font-size: 0.88rem; margin: 0; }
+
+/* Sections */
+.admin-section { gap: 8px; }
+.admin-section > h2 { font-size: 1.15rem; }
+.admin .form-note { font-size: 0.88rem; }
+.admin-notice, .admin-warning { padding: 8px 12px; font-size: 0.95rem; }
+
+/* Forms */
+.admin .site-form { gap: 12px; }
+.admin .site-form fieldset { gap: 10px; }
+.admin .site-form legend { font-size: 1rem; }
+.admin .field { gap: 3px; }
+.admin .field-row { gap: 10px; }
+.admin .field label { font-size: 0.88rem; }
+.admin .field input, .admin .field textarea, .admin .field select { padding: 6px 10px; font-size: 0.95rem; }
+
+/* Tables */
+.admin-table th, .admin-table td, .admin-invoices th, .admin-invoices td { padding: 5px 8px 5px 0; }
+
+/* Booking rows on the course pages */
+.admin-bookings { gap: 6px; }
+.admin-booking > summary { padding: 9px 12px; gap: 6px 12px; }
+.trainer-notes { white-space: pre-line; }
+
+/* Header on one line where it fits (Peter, 30 Dec 2026: "lots of space at
+ * the top"): brand, menu, then who's signed in, all smaller. */
+.admin-header .wrap { padding-block: 6px; gap: 6px 16px; flex-wrap: wrap; justify-content: flex-start; }
+.admin-header .brand { font-size: 1.02rem; gap: 8px; }
+.admin-header .brand svg { width: 26px; height: 26px; }
+.admin-header .admin-nav { gap: 2px; flex: 1 1 auto; }
+.admin-header .admin-nav a { padding: 3px 10px; font-size: 0.88rem; }
+.admin-header .admin-user { gap: 10px; font-size: 0.82rem; margin-left: auto; }
+.admin-header .admin-role { font-size: 0.68rem; padding: 1px 6px; }
+
+/* Marketing top: title, one-line note and the sandbox reminder together. */
+.marketing-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.marketing-top h1 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.6rem); }
+.marketing-top .form-note { margin: 0; }
+.marketing-sandbox { margin: 0; padding: 2px 10px; border-radius: 999px; background: #FDEFD3; color: #6B4200; font-size: 0.82rem; font-weight: 600; }
+.admin .today-step { padding-top: 10px; }
+.marketing-replies-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
+.marketing-replies-line .form-note { margin: 0; }
+.marketing-replies-line .admin-inline-form input { padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; width: 16em; max-width: 100%; }
+.admin .market-tabs { margin: 6px 0 0; gap: 6px; }
+.admin .market-tab { padding: 3px 11px; font-size: 0.88rem; }
+.batch-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.batch-line h2 { margin: 0; font-size: 1.15rem; }
+.batch-line .batch-progress { flex: 0 1 200px; min-width: 120px; margin: 0; height: 8px; }
+.batch-line .form-note { margin: 0; }
+.step-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.step-line h2 { margin: 0; font-size: 1.15rem; }
+.step-line .form-note { margin: 0; }
+
+/* Step 1 rows: name and email on one line, smaller details. */
+.check-head strong { font-size: 0.98rem; }
+.check-head .today-email { font-size: 0.9rem; font-weight: 500; }
+.admin .today-list > li { padding: 6px 12px; gap: 4px; }
+.admin .check-who .form-note { font-size: 0.8rem; }
+
+/* A little wider for the admin, so the header fits on one line and rows
+ * have room on a laptop or desktop screen. */
+.admin .wrap { max-width: 1260px; }
+
+/* Names in tables that open a record look like links (Customers, people). */
+.admin .admin-table td a { color: var(--plum); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.admin .admin-table td a:hover { text-decoration-color: var(--plum); }
+/* ---------- Side menu (30 Dec 2026) ----------
+   A plum column on the left, grouped in the order a booking happens. On a
+   phone it folds into a bar at the top with a Menu button. */
+.admin-shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 100vh; }
+.admin-side { background: var(--plum); color: var(--white); position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 12px; }
+.admin-side a, .admin-side .link-button { color: var(--white); }
+.admin-side .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; text-decoration: none; padding: 0 6px; }
+.admin-side .brand svg { width: 26px; height: 26px; }
+.admin-side .admin-nav { display: flex; flex-direction: column; gap: 10px; flex-wrap: nowrap; }
+.admin-nav-group { display: flex; flex-direction: column; gap: 1px; }
+.admin-nav-title { margin: 0 0 2px; padding: 0 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.admin-side .admin-nav a { text-decoration: none; display: block; padding: 4px 8px; border-radius: 6px; font-size: 0.88rem; font-weight: 500; opacity: .9; }
+.admin-side .admin-nav a:hover { background: rgba(255, 255, 255, .12); opacity: 1; }
+.admin-side .admin-nav a[aria-current="page"] { background: var(--white); color: var(--plum); font-weight: 700; opacity: 1; }
+.admin-side .admin-user { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.8rem; padding: 10px 8px 0; border-top: 1px solid rgba(255, 255, 255, .18); }
+.admin-side .admin-role { font-size: 0.66rem; padding: 1px 6px; }
+.admin-menu-button { display: none; }
+.admin-shell .admin-main .wrap { margin: 0; max-width: 1260px; }
+
+@media (max-width: 820px) {
+  .admin-shell { display: block; }
+  .admin-side { position: sticky; top: 0; z-index: 50; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
+  .admin-menu-button { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: transparent; color: var(--white); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+  .admin-side .admin-nav { display: none; flex-basis: 100%; padding: 6px 0 4px; }
+  .admin-side .admin-nav[data-open] { display: flex; }
+  .admin-side .admin-nav a { padding: 8px; font-size: 0.95rem; }
+  .admin-side .admin-user { display: none; }
+  .admin-side:has(.admin-nav[data-open]) .admin-user { display: flex; flex-basis: 100%; flex-direction: row; flex-wrap: wrap; gap: 12px; }
+}

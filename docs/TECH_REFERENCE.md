@@ -50,7 +50,7 @@ BOOKINGS
 
 - A booking request arrives by email at bookings@ and is also saved in Netlify (Forms).
 - It is a request, not a confirmed booking. You confirm the places and send the invoice.
-- Payment terms on the form: payment is due 6 weeks before the course. For courses less than 6 weeks away, payment is due on receipt of invoice.
+- Payment terms (changed 30 Dec 2026, Peter): we invoice 6 weeks before the course (or on confirming, if booked later); payment is due 14 days after the invoice, or on receipt when the course is less than 2 weeks away. Set in `lib/booking.ts` (`INVOICE_DAYS_BEFORE`, `PAYMENT_TERMS_DAYS`); the form, booking emails, invoice emails, FreeAgent terms and /booking-terms all follow it.
 - Organisations can book places without attendee names and send the names later.
 - The website doesn't count places. When a course is full, tell Peter and it will be marked "Fully booked".
 

@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { VERIFIED_HOW, loadRegister, mayMark, registerCourse } from "@/lib/attendance";
-import { feedbackLine } from "@/lib/feedback";
 import { describeIssue, emailCertificate, issueCertificates } from "@/lib/certificates";
 import { describeSync, orgKey, personKey, splitPerson, syncCustomers } from "@/lib/customers";
 import { canEdit, requireStaff, type Staff } from "@/lib/staff";
@@ -150,7 +149,7 @@ export async function bringInNames(param: string) {
 export async function issueNow(param: string) {
   const { staff, course } = await allowed(param);
   if (!canEdit(staff)) throw new Error("Only Chris or Peter can issue certificates");
-  const r = await issueCertificates(course.key, course.date, feedbackLine);
+  const r = await issueCertificates(course.key, course.date);
   await log(staff, "Certificates issued", `${course.title}, ${course.date}: ${describeIssue(r)}`, course.key);
   go(param, describeIssue(r));
 }

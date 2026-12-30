@@ -33,8 +33,8 @@ export default async function CustomersPage({ searchParams }: Props) {
         <div>
           <h1>Customers</h1>
           <p className="form-note">
-            Every organisation that has booked, with the people who booked and attended. New bookings come in each
-            morning, or press Bring in new bookings. Outreach contacts marked Interested or Booked come in too.
+            Everyone who has booked, with their people and courses. New bookings come in each morning; Marketing
+            contacts marked Interested or Booked come in too.
           </p>
         </div>
         {orgs && (
