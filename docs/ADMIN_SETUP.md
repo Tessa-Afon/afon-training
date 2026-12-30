@@ -306,3 +306,13 @@ open one and **Merge** it into the other.
    attendance, feedback) and an organisation link on bookings and bespoke
    courses. Safe to run twice. Needs 0007 (outreach) run first.
 2. Press **Bring in new bookings** once to fill it from the bookings so far.
+
+**Registers** (everyone, 30 Dec 2026). From the day of a course, **Admin →
+Registers** (or **Mark who attended** on the course) lists everyone named
+on its bookings. The trainer marks each person Attended or Didn't attend
+(or all the rest at once) and adds anyone who came unnamed. Chris then
+opens the Teams attendance report or the signed register, makes the marks
+match, and presses **Confirm the register is right**. Only confirmed
+attendances get a certificate and count for the trainer's share; once
+confirmed, the trainer can't change a mark and Chris can **Reopen** one
+(not after a certificate is issued). Trainers see only their own courses.
