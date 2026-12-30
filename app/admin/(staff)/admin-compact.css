@@ -89,3 +89,32 @@
 /* Names in tables that open a record look like links (Customers, people). */
 .admin .admin-table td a { color: var(--plum); font-weight: 600; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .admin .admin-table td a:hover { text-decoration-color: var(--plum); }
+/* ---------- Side menu (30 Dec 2026) ----------
+   A plum column on the left, grouped in the order a booking happens. On a
+   phone it folds into a bar at the top with a Menu button. */
+.admin-shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 100vh; }
+.admin-side { background: var(--plum); color: var(--white); position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 12px; }
+.admin-side a, .admin-side .link-button { color: var(--white); }
+.admin-side .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; text-decoration: none; padding: 0 6px; }
+.admin-side .brand svg { width: 26px; height: 26px; }
+.admin-side .admin-nav { display: flex; flex-direction: column; gap: 10px; flex-wrap: nowrap; }
+.admin-nav-group { display: flex; flex-direction: column; gap: 1px; }
+.admin-nav-title { margin: 0 0 2px; padding: 0 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.admin-side .admin-nav a { text-decoration: none; display: block; padding: 4px 8px; border-radius: 6px; font-size: 0.88rem; font-weight: 500; opacity: .9; }
+.admin-side .admin-nav a:hover { background: rgba(255, 255, 255, .12); opacity: 1; }
+.admin-side .admin-nav a[aria-current="page"] { background: var(--white); color: var(--plum); font-weight: 700; opacity: 1; }
+.admin-side .admin-user { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 0.8rem; padding: 10px 8px 0; border-top: 1px solid rgba(255, 255, 255, .18); }
+.admin-side .admin-role { font-size: 0.66rem; padding: 1px 6px; }
+.admin-menu-button { display: none; }
+.admin-shell .admin-main .wrap { margin: 0; max-width: 1260px; }
+
+@media (max-width: 820px) {
+  .admin-shell { display: block; }
+  .admin-side { position: sticky; top: 0; z-index: 50; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
+  .admin-menu-button { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 5px 12px; border: 1px solid rgba(255, 255, 255, .5); border-radius: 999px; background: transparent; color: var(--white); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+  .admin-side .admin-nav { display: none; flex-basis: 100%; padding: 6px 0 4px; }
+  .admin-side .admin-nav[data-open] { display: flex; }
+  .admin-side .admin-nav a { padding: 8px; font-size: 0.95rem; }
+  .admin-side .admin-user { display: none; }
+  .admin-side:has(.admin-nav[data-open]) .admin-user { display: flex; flex-basis: 100%; flex-direction: row; flex-wrap: wrap; gap: 12px; }
+}
