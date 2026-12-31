@@ -6,13 +6,13 @@ export default function ContactPrompt() {
       <div className="wrap">
         <div className="contact-card prompt">
           <div>
-            <h2>Looking for bespoke training?</h2>
+            <h2>Training a whole team?</h2>
             <p>
-              We can run courses privately for your organisation, onsite or
-              online. Get in touch to talk it through.
+              We can run any course just for your practice, PCN or organisation,
+              online or at your premises, on a date that suits you.
             </p>
           </div>
-          <Link className="btn btn-secondary" href="/contact">Contact us</Link>
+          <Link className="btn btn-primary" href="/contact?about=team">Ask for a team price</Link>
         </div>
       </div>
     </section>

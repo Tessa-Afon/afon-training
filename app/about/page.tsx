@@ -11,9 +11,9 @@ export default function AboutPage() {
     <SitePage current="about">
       <PageHeading title="About Afon Training">
         <p>
-          Practical courses for people working in GP practices, hospitals,
-          care homes and the leisure sector, led by a trainer who has done the
-          job.
+          Practical courses for GP practice and primary care teams, led by a
+          trainer who has done the job. We also train care home, hospital and
+          leisure teams.
         </p>
       </PageHeading>
 
@@ -69,6 +69,9 @@ export default function AboutPage() {
             <p>
               Tess is certified by ProTrainings. See our{" "}
               <Link href="/first-aid">First Aid and BLS courses</Link>.
+            </p>
+            <p>
+              <Link href="/trainers/tessa-clarke">Tess&apos;s full profile and courses</Link>
             </p>
           </div>
         </div>

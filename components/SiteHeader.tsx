@@ -4,18 +4,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import BrandMark from "./BrandMark";
 import { STAFF_HINT_COOKIE } from "@/lib/staff-hint";
+import { CONTACT_PHONE, CONTACT_PHONE_HREF } from "@/lib/site";
 
-export type NavKey = "home" | "courses" | "courselist" | "firstaid" | "bespoke" | "about" | "join" | "contact";
+export type NavKey = "home" | "courses" | "courselist" | "firstaid" | "bespoke" | "about" | "join" | "contact" | "faq";
 
-const LINKS: { key: NavKey; href: string; label: string }[] = [
-  { key: "home", href: "/", label: "Home" },
-  { key: "courses", href: "/courses", label: "Course dates" },
-  { key: "courselist", href: "/course-list", label: "All courses" },
-  { key: "firstaid", href: "/first-aid", label: "First Aid and BLS" },
-  { key: "bespoke", href: "/bespoke-training", label: "Bespoke training" },
-  { key: "about", href: "/about", label: "About" },
-  { key: "join", href: "/join-the-team", label: "Join the team" },
-  { key: "contact", href: "/contact", label: "Contact" },
+// Five links on one row, then the phone number and the main action.
+// Course dates (/courses) is reached from "Book a course"; Join the team
+// is in the footer.
+const LINKS: { keys: NavKey[]; href: string; label: string }[] = [
+  { keys: ["courselist", "courses"], href: "/course-list", label: "Courses" },
+  { keys: ["bespoke"], href: "/bespoke-training", label: "In-house training" },
+  { keys: ["firstaid"], href: "/first-aid", label: "First aid" },
+  { keys: ["about"], href: "/about", label: "About" },
+  { keys: ["faq"], href: "/faq", label: "FAQ" },
+  { keys: ["contact"], href: "/contact", label: "Contact" },
 ];
 
 export default function SiteHeader({ current }: { current?: NavKey }) {
@@ -54,7 +56,7 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
         </button>
         <nav id="main-nav" className={open ? "nav nav-open" : "nav"} aria-label="Main">
           {LINKS.map((l) => (
-            <Link key={l.key} href={l.href} aria-current={current === l.key ? "page" : undefined} onClick={() => setOpen(false)}>
+            <Link key={l.href} href={l.href} aria-current={current && l.keys.includes(current) ? "page" : undefined} onClick={() => setOpen(false)}>
               {l.label}
             </Link>
           ))}
@@ -63,6 +65,14 @@ export default function SiteHeader({ current }: { current?: NavKey }) {
               Admin
             </Link>
           )}
+          <span className="nav-end">
+            <a className="nav-phone" href={CONTACT_PHONE_HREF}>
+              <span aria-hidden="true">☎</span> {CONTACT_PHONE}
+            </a>
+            <Link className="btn btn-primary btn-header" href="/courses" onClick={() => setOpen(false)}>
+              Book a course
+            </Link>
+          </span>
         </nav>
       </div>
     </header>

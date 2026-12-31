@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SitePage from "@/components/SitePage";
 import PageHeading from "@/components/PageHeading";
-import { AREAS, CATALOGUE, type CatalogueCourse, datesFor } from "@/lib/catalogue";
-import { type Course, formatDate, upcomingCourses } from "@/lib/courses";
+import CourseFinder, { type FinderCourse } from "@/components/CourseFinder";
+import { AREAS, CATALOGUE, datesFor } from "@/lib/catalogue";
+import { formatDate, formatPrice, upcomingCourses } from "@/lib/courses";
+import { showThornfields } from "@/lib/business";
 import { IS_LIVE } from "@/lib/site-gate";
 
 export const metadata: Metadata = { title: "Full course list · Afon Training" };
@@ -11,61 +13,49 @@ export const metadata: Metadata = { title: "Full course list · Afon Training" }
 // Rendered on every visit so "next date" never shows a date that has passed.
 export const dynamic = "force-dynamic";
 
-function slugId(area: string) {
-  return area.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-}
-
-function CatalogueCard({ course, dates }: { course: CatalogueCourse; dates: Course[] }) {
-  const facts: [string, string][] = [
-    ["Length", course.length],
-    ["Delivery", course.delivery],
-    ["For", course.sectors],
-  ];
-  if (course.nations) facts.push(["Nations", course.nations]);
-
-  return (
-    <article className="course-card" id={course.slug}>
-      <h3>{course.title}</h3>
-      {!IS_LIVE && <p className="course-trainers">[Trainer: {course.trainers}]</p>}
-      <p className="course-description">{course.summary}</p>
-      <dl className="course-facts">
-        {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-      </dl>
-      {dates.length > 0 ? (
-        <>
-          <p className="course-status course-status-open">
-            Next date: {formatDate(dates[0].date)}
-          </p>
-          <Link className="btn btn-primary" href={`/courses/${dates[0].slug}`}>See dates and book</Link>
-        </>
-      ) : course.pageHref ? (
-        <Link className="btn btn-primary" href={course.pageHref}>Find out more</Link>
-      ) : (
-        <>
-          <p className="course-status course-status-tbc">Dates to be finalised</p>
-          <Link className="btn btn-secondary" href={`/register-interest?course=${course.slug}`}>
-            Register your interest
-          </Link>
-        </>
-      )}
-    </article>
-  );
-}
-
 export default function CourseListPage() {
   const upcoming = upcomingCourses();
+  const courses: FinderCourse[] = CATALOGUE.map((c) => {
+    const dates = datesFor(c, upcoming);
+    return {
+      slug: c.slug, title: c.title, area: c.area, summary: c.summary, length: c.length,
+      sectors: c.sectors, nations: c.nations, trainers: c.trainers, pageHref: c.pageHref,
+      nextDate: dates[0] ? { label: formatDate(dates[0].date), slug: dates[0].slug } : undefined,
+    };
+  });
+  // One card per course title that has dates, soonest first.
+  const seen = new Set<string>();
+  const bookable = upcoming.filter((u) => (seen.has(u.title) ? false : (seen.add(u.title), true)));
 
   return (
     <SitePage current="courselist">
-      <PageHeading title="Full course list">
+      <PageHeading title="Our courses">
         <p>
           Every course we offer for GP practices, primary care networks,
-          dental, pharmacy and care teams. Courses with dates can be booked
-          now. For the rest, register your interest and we will tell you as
-          soon as dates are set, or book a session just for your team.
+          dental, pharmacy and care teams. The courses below are booking now.
+          For the rest, register your interest and we&apos;ll tell you as soon
+          as dates are set, or we can run any of them just for your team.
         </p>
       </PageHeading>
 
+      <section className="band band-tight">
+        <div className="wrap booking-now">
+          <h2 className="month-heading">Booking now</h2>
+          <div className="course-list">
+            {bookable.map((c) => (
+              <article key={c.slug} className="course-card">
+                <p className="upcoming-date">Next: {formatDate(c.date)}</p>
+                <h3><Link href={`/courses/${c.slug}`}>{c.title}</Link></h3>
+                <p className="course-description">{c.description}</p>
+                <p className="course-meta"><strong>{formatPrice(c.pricePerPerson)}</strong> per person · live on Teams</p>
+                <Link className="btn btn-primary" href={`/courses/${c.slug}`}>Details and booking</Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {showThornfields() && (
       <section className="band band-white">
         <div className="wrap">
           <div className="contact-card prompt">
@@ -79,30 +69,16 @@ export default function CourseListPage() {
                 courses running now and through 2027.
               </p>
             </div>
-            <Link className="btn btn-primary" href="/contact">Talk to us about your training</Link>
+            <Link className="btn btn-primary" href="/contact?about=team">Talk to us about your training</Link>
           </div>
         </div>
       </section>
+      )}
 
       <section className="band band-tight">
         <div className="wrap">
-          <nav className="area-index" aria-label="Course areas">
-            {AREAS.map((a) => <a key={a} href={`#${slugId(a)}`}>{a}</a>)}
-          </nav>
-          <div className="course-months">
-            {AREAS.map((area) => {
-              const courses = CATALOGUE.filter((c) => c.area === area);
-              if (courses.length === 0) return null;
-              return (
-                <section key={area} aria-labelledby={slugId(area)}>
-                  <h2 className="month-heading" id={slugId(area)}>{area}</h2>
-                  <div className="course-list">
-                    {courses.map((c) => <CatalogueCard key={c.slug} course={c} dates={datesFor(c, upcoming)} />)}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
+          <h2 className="section-title">Find a course</h2>
+          <CourseFinder courses={courses} areas={AREAS} showTrainers={!IS_LIVE} />
         </div>
       </section>
     </SitePage>
