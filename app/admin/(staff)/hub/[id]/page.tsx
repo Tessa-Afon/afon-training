@@ -5,7 +5,9 @@ import { CATALOGUE } from "@/lib/catalogue";
 import { canEdit, requireStaff } from "@/lib/staff";
 import { BUCKET, MAX_FILE_BYTES, formatBytes } from "@/lib/storage";
 import { DOC_KINDS, DOC_STATE_LABEL, NOT_SET_UP, REQUIRED, docState, findTrainerRow, loadHub, mayOpenHub } from "@/lib/trainer-hub";
-import { checkDoc, finishDoc, prepareDoc, removeDoc, removeSignOff, setShares, signOff } from "../actions";
+import { CLAIM_STATUS, claimableFor, claimsFor } from "@/lib/claims";
+import { formatDate, formatPrice } from "@/lib/courses";
+import { approveClaim, checkDoc, finishDoc, makeClaim, markClaimPaid, prepareDoc, rejectClaim, removeDoc, removeSignOff, setShares, signOff } from "../actions";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }> };
 
@@ -22,6 +24,7 @@ export default async function HubPage({ params, searchParams }: Props) {
   const hub = await loadHub(trainer);
   const editor = canEdit(staff);
   const signed = new Set(hub?.courses.map((c) => c.key));
+  const [claimable, claims] = hub ? await Promise.all([claimableFor(trainer), claimsFor(trainer.id)]) : [null, null];
 
   return (
     <>
@@ -134,6 +137,80 @@ export default async function HubPage({ params, searchParams }: Props) {
                 </label>
                 <button className="btn btn-secondary btn-small">Sign off</button>
               </form>
+            )}
+          </section>
+
+          <section className="admin-section today-step">
+            <h2>Claims</h2>
+            <p className="form-note">
+              After a course, once Chris has confirmed the register, claim here. The amount is worked out from the checked
+              attendees and your share. When it&apos;s approved, send your invoice for that amount to admin@afontraining.co.uk.
+            </p>
+            {claimable && claimable.length > 0 && (
+              <ul className="today-list">
+                {claimable.map((c) => (
+                  <li key={`${c.courseSlug}|${c.courseDate}`}>
+                    <div>
+                      <strong>{c.courseTitle}</strong>{" "}
+                      <span className="form-note">
+                        {formatDate(c.courseDate)} ·{" "}
+                        {c.kind === "open"
+                          ? `${c.attendees} checked × price = ${formatPrice(c.fees)}`
+                          : `in-house, agreed price ${formatPrice(c.fees)}`}{" "}
+                        × {c.sharePercent}% = <strong>{formatPrice(c.amount)}</strong>
+                      </span>
+                    </div>
+                    {c.blocked ? (
+                      <p className="form-note">Not yet: {c.blocked}.</p>
+                    ) : (
+                      <form action={makeClaim.bind(null, trainer.id, c.courseSlug, c.courseDate)}>
+                        <button className="btn btn-primary btn-small">Claim {formatPrice(c.amount)}</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {claims && claims.length > 0 ? (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Course</th><th>Date</th><th className="num">Amount</th><th>Where it is</th>{editor && <th></th>}</tr></thead>
+                  <tbody>
+                    {claims.map((c) => (
+                      <tr key={c.id}>
+                        <td>{c.courseTitle}<div className="form-note">{c.attendees} attendees, fees {formatPrice(c.fees)}, {c.sharePercent}%</div></td>
+                        <td>{formatDate(c.courseDate)}</td>
+                        <td className="num">{formatPrice(c.amount)}</td>
+                        <td>
+                          {CLAIM_STATUS[c.status]}
+                          {c.status === "paid" && c.trainerInvoiceRef && <div className="form-note">Invoice {c.trainerInvoiceRef}, {day(c.paidAt)}</div>}
+                        </td>
+                        {editor && (
+                          <td>
+                            {c.status === "claimed" && (
+                              <div className="admin-actions">
+                                <form action={approveClaim.bind(null, trainer.id, c.id)}><button className="btn btn-primary btn-small">Approve</button></form>
+                                <form action={rejectClaim.bind(null, trainer.id, c.id)} className="admin-inline-form">
+                                  <input name="why" placeholder="Why not?" />
+                                  <button className="btn btn-secondary btn-small">Don&apos;t approve</button>
+                                </form>
+                              </div>
+                            )}
+                            {c.status === "approved" && (
+                              <form action={markClaimPaid.bind(null, trainer.id, c.id)} className="admin-inline-form">
+                                <input name="trainer_invoice_ref" placeholder="Their invoice no." />
+                                <button className="btn btn-primary btn-small">Mark paid</button>
+                              </form>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              !claimable?.length && <p className="form-note">No claims yet.</p>
             )}
           </section>
 
