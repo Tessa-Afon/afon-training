@@ -42,6 +42,7 @@ export function adminMenu({ money, trainers, outreach, settings }: Access): Grou
       items: [
         ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
         { href: "/admin/hub", label: "Trainer hub" },
+        ...(trainers ? [{ href: "/admin/packs", label: "Course packs" }] : []),
       ],
     },
     { title: "", items: settings ? [{ href: "/admin/settings", label: "Settings" }] : [] },
