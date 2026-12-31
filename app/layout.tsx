@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Afon Training",
   description:
-    "Practical training for people working in GP practices, hospitals, care homes and the leisure sector.",
+    "Practical training for GP practice and primary care teams: live online courses and in-house sessions, booked online and paid by invoice.",
   robots: IS_LIVE ? { index: true, follow: true } : { index: false, follow: false },
 };
 

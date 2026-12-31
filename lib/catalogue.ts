@@ -6,7 +6,7 @@
 // `trainers` holds suggested trainers who have NOT necessarily agreed. It is
 // shown in [square brackets] on the sandbox only, never on the live site
 // (see IS_LIVE in lib/site-gate.ts).
-import type { Course } from "./courses";
+import { COURSES, type Course } from "./courses";
 
 export type CourseArea =
   | "Patient access and the front desk"
@@ -731,3 +731,10 @@ export function datesFor(c: CatalogueCourse, upcoming: Course[]): Course[] {
   return c.scheduledAs ? upcoming.filter((u) => u.title === c.scheduledAs) : [];
 }
 
+
+// A course's title from a catalogue slug or a dated course slug, for the
+// "Train our whole team" form. Undefined if it matches nothing.
+export function findCourseTitle(slug: string): string | undefined {
+  return findCatalogueCourse(slug)?.title ?? CATALOGUE.find((c) => slug.startsWith(`${c.slug}-`))?.title
+    ?? COURSES.find((c) => c.slug === slug)?.title;
+}

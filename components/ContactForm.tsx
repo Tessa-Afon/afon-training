@@ -6,7 +6,7 @@ import { CONTACT_EMAIL } from "@/lib/site";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
-export default function ContactForm() {
+export default function ContactForm({ defaultMessage }: { defaultMessage?: string }) {
   const [status, setStatus] = useState<Status>("idle");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -51,7 +51,7 @@ export default function ContactForm() {
       </div>
       <div className="field">
         <label htmlFor="c-message">Message</label>
-        <textarea id="c-message" name="message" rows={5} required />
+        <textarea id="c-message" name="message" rows={5} required defaultValue={defaultMessage} />
       </div>
 
       {status === "error" && (
