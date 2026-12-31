@@ -85,6 +85,7 @@ scoped to **Branch deploys**; live values to **Production**.
 | `RESEND_API_KEY` | Booking emails |
 | `EMAIL_FROM` | Optional: a different sender |
 | `DATASOAP_API_KEY` | Admin → Outreach: TPS/CTPS checks on phone numbers (Data Soap, pay as you go) |
+| `REPLY_DOMAIN`, `RESEND_WEBHOOK_SECRET` | Outreach replies read by the site: the Resend receiving subdomain (replies.afontraining.co.uk, an MX record in Squarespace DNS) and the signing secret of Resend's `email.received` webhook to `/api/inbound` |
 | `OUTREACH_FROM` | Optional: a different sender for Admin → Outreach (default Tess at tessa@afontraining.co.uk) |
 | `SITE_URL` | Optional: worked out from Netlify's own address if unset |
 | `TASKS_PASSWORD`, `TASKS_OWNER_EMAIL` | Tess's task board at `/tasks`: its password (all contexts), and optionally whose board it is (default tessa@afontraining.co.uk) |
@@ -119,7 +120,7 @@ sandbox; nothing to set.
 | Netlify Forms | Contact form copies (field list in `public/__forms.html`) | Netlify → Forms (100 a month on free) |
 | Resend | Booking acknowledgements and alerts | resend.com, `send.` and `resend._domainkey` DNS records |
 | Supabase Auth SMTP | Staff invitation and password emails through Resend | Supabase → Authentication → Emails |
-| FreeAgent | Phase 2: raising invoices, marking paid, chasing | dev.freeagent.com app, redirect `/admin/freeagent/callback` |
+| FreeAgent | Phase 2: raising invoices, marking paid, chasing (the site emails them itself through Resend, with FreeAgent's PDF) | dev.freeagent.com app, redirect `/admin/freeagent/callback` (sandbox and live addresses) |
 | ProTrainings | Online course video and links | `components/ProTrainings.tsx` |
 
 ## Open setup steps

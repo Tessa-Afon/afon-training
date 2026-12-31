@@ -209,7 +209,8 @@ function guessForm(s: string): LegalForm | null {
   return null;
 }
 
-function splitRows(text: string): string[][] {
+/** Splits CSV or tab-separated text (pasted from a spreadsheet) into rows of cells. */
+export function splitRows(text: string): string[][] {
   const tab = text.split("\n")[0].includes("\t");
   const rows: string[][] = [];
   let row: string[] = [];

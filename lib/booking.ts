@@ -1,23 +1,44 @@
 import { formatDate } from "./courses";
 
-// Booking terms: payment is due 6 weeks (42 days) before the course date.
-export const PAYMENT_DUE_DAYS = 42;
+// Booking terms (Peter, 30 Dec 2026): we invoice 6 weeks before the course
+// (or on confirming, if the booking is later), and payment is due 14 days
+// after the invoice, leaving time to chase. Booked less than two weeks
+// before the course: payment is due on receipt of the invoice.
+export const INVOICE_DAYS_BEFORE = 42;
+export const PAYMENT_TERMS_DAYS = 14;
 
 // Free cancellation up to this many days before the course starts.
 export const FREE_CANCELLATION_DAYS = 7;
 
-/** ISO date (YYYY-MM-DD) on which payment for a course is due. */
-export function paymentDueDate(courseDateIso: string): string {
-  const d = new Date(`${courseDateIso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - PAYMENT_DUE_DAYS);
+const addDays = (iso: string, days: number) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+};
+
+/** ISO date from which a course's invoices are raised (6 weeks before). */
+export function invoiceFromDate(courseDateIso: string): string {
+  return addDays(courseDateIso, -INVOICE_DAYS_BEFORE);
 }
 
-/** "6 weeks before the course (by Tuesday 2 March 2027)", or on receipt
- *  of invoice when the course is less than 6 weeks away. */
+/** Days allowed to pay an invoice dated `invoiceDateIso`: 14, or 0 (on
+ *  receipt) when the course is less than two weeks away. */
+export function paymentTermsDays(courseDateIso: string, invoiceDateIso: string): number {
+  return addDays(invoiceDateIso, PAYMENT_TERMS_DAYS) > courseDateIso ? 0 : PAYMENT_TERMS_DAYS;
+}
+
+/** ISO date payment is due for an invoice dated `invoiceDateIso`. */
+export function paymentDueDate(courseDateIso: string, invoiceDateIso: string): string {
+  return addDays(invoiceDateIso, paymentTermsDays(courseDateIso, invoiceDateIso));
+}
+
+/** For booking emails and the form: "within 14 days of our invoice, which
+ *  we send around Wednesday 27 January 2027", or "…which we send when we
+ *  confirm your booking" when the course is 6 weeks away or less. */
 export function paymentDueText(courseDateIso: string, todayIso: string): string {
-  const due = paymentDueDate(courseDateIso);
-  return due > todayIso
-    ? `6 weeks before the course (by ${formatDate(due)})`
-    : "on receipt of invoice (the course is less than 6 weeks away)";
+  const from = invoiceFromDate(courseDateIso);
+  if (paymentTermsDays(courseDateIso, todayIso) === 0) return "on receipt of our invoice (the course is less than 2 weeks away)";
+  return from > todayIso
+    ? `within ${PAYMENT_TERMS_DAYS} days of our invoice, which we send about 6 weeks before the course (around ${formatDate(from)})`
+    : `within ${PAYMENT_TERMS_DAYS} days of our invoice, which we send when we confirm your booking`;
 }

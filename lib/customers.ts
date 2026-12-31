@@ -47,6 +47,34 @@ export function postcodeIn(text: string): string {
   return m ? `${m[1]} ${m[2]}`.toUpperCase() : "";
 }
 
+/** The town in an invoice address: the words beside the postcode, or the line above it. */
+export function townIn(address: string): string {
+  const lines = (address ?? "").split(/\r?\n|,/).map((l) => l.trim()).filter(Boolean);
+  const at = lines.findIndex((l) => POSTCODE.test(l));
+  const clean = (l: string) => l.replace(POSTCODE, "").replace(/[,.]+$/, "").trim();
+  const ok = (l: string) => !!l && !/\d/.test(l);
+  if (at < 0) return lines.length > 1 && ok(lines[lines.length - 1]) ? lines[lines.length - 1] : "";
+  const beside = clean(lines[at]);
+  if (ok(beside)) return beside;
+  for (let i = at - 1; i >= 0; i--) if (ok(lines[i])) return lines[i];
+  return "";
+}
+
+const GUESSES: [RegExp, Sector][] = [
+  [/\b(dental|dentists?|orthodont)/i, "dental"],
+  [/\b(pharmacy|chemists?)\b/i, "pharmacy"],
+  [/\btraining hub\b/i, "training_hub"],
+  [/\b(pcn|primary care network|gp federation|federation)\b/i, "pcn_federation"],
+  [/\b(care home|nursing home|residential home|care centre)\b/i, "care_home"],
+  [/\b(home care|homecare|domiciliary)\b/i, "home_care"],
+  [/\b(health board|icb|integrated care board|nhs trust)\b/i, "health_board"],
+  [/\b(surgery|medical practice|medical centre|medical center|health centre|health center|group practice|family practice|gp)\b/i, "gp_practice"],
+];
+/** A first guess at the type from the organisation's name ("Other" if nothing fits). Chris can change it. */
+export function sectorGuess(name: string): Sector {
+  return GUESSES.find(([re]) => re.test(name ?? ""))?.[1] ?? "other";
+}
+
 /** "Jane Smith, jane@x.nhs.uk" (or "Jane Smith <jane@…>", or just an email) → parts. */
 export function splitPerson(line: string): { name: string; email: string } {
   const email = (emailsIn(line)[0] ?? "").toLowerCase();
@@ -238,7 +266,7 @@ export async function syncCustomers(): Promise<SyncResult> {
     await bring({
       orgName: b.organisation,
       orgId: b.organisation_id,
-      orgFields: { email: b.invoice_email || b.email, phone: b.phone, address: b.invoice_address, postcode: postcodeIn(b.invoice_address) },
+      orgFields: { sector: sectorGuess(b.organisation), email: b.invoice_email || b.email, phone: b.phone, address: b.invoice_address, town: townIn(b.invoice_address), postcode: postcodeIn(b.invoice_address) },
       booker: { name: b.contact_name, email: String(b.email).toLowerCase(), phone: b.phone },
       attendees: b.attendees,
       course: { slug: b.course_slug, title: b.course_title, date: b.course_date, trainer: b.trainer },
@@ -251,7 +279,7 @@ export async function syncCustomers(): Promise<SyncResult> {
     await bring({
       orgName: c.organisation,
       orgId: c.organisation_id,
-      orgFields: { email: c.invoice_email || c.email, phone: c.phone, address: c.invoice_address || c.location, postcode: postcodeIn(c.invoice_address || "") },
+      orgFields: { sector: sectorGuess(c.organisation), email: c.invoice_email || c.email, phone: c.phone, address: c.invoice_address || c.location, town: townIn(c.invoice_address || ""), postcode: postcodeIn(c.invoice_address || "") },
       booker: c.contact_name || c.email ? { name: c.contact_name, email: String(c.email).toLowerCase(), phone: c.phone } : null,
       attendees: c.attendees,
       course: { slug: `bespoke:${c.id}`, title: c.title, date: c.date, trainer: c.trainer },
@@ -283,10 +311,29 @@ export async function syncCustomers(): Promise<SyncResult> {
     );
     if (id && c.name && c.organisation) await person({ name: c.name, email: (c.email ?? "").toLowerCase(), phone: c.mobile || c.phone }, id);
   }
+  // 4. Fill in what earlier passes left blank: the town and postcode from the address, and a
+  //    first guess at the type where it is still "Other". Never overwrites what someone typed.
+  for (const o of await all("organisations", "id, name, sector, address, town, postcode")) {
+    const set: Record<string, string> = {};
+    if (!o.town && townIn(o.address ?? "")) set.town = townIn(o.address);
+    if (!o.postcode && postcodeIn(o.address ?? "")) set.postcode = postcodeIn(o.address);
+    if ((o.sector ?? "other") === "other" && sectorGuess(o.name) !== "other") set.sector = sectorGuess(o.name);
+    if (Object.keys(set).length) {
+      const { error: e } = await db().from("organisations").update(set).eq("id", o.id);
+      if (e) throw e;
+    }
+  }
   return out;
 }
 
 /* ---------- Reads for the pages ---------- */
+
+/** The people keys named on a booking or bespoke course: the booker and each attendee line. */
+function bookingPeople(b: { organisation_id: string | null; contact_name?: string; email?: string; attendees?: string }): string[] {
+  const list = [{ name: b.contact_name ?? "", email: String(b.email ?? "").toLowerCase() }];
+  for (const line of String(b.attendees ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) list.push(splitPerson(line));
+  return list.filter((p) => p.name || p.email).map((p) => personKey(p, b.organisation_id));
+}
 
 export type OrgRow = Organisation & { bookings: number; people: number; attended: number; lastCourse: string | null };
 
@@ -297,9 +344,9 @@ export async function listOrganisations(): Promise<OrgRow[] | null> {
   if (error) throw error;
   const [orgs, bookings, bespoke, people, attendance] = await Promise.all([
     all("organisations"),
-    all("bookings", "id, organisation_id, course_date, status"),
-    all("bespoke_courses", "id, organisation_id, date"),
-    all("people", "id, organisation_id"),
+    all("bookings", "id, organisation_id, course_date, status, contact_name, email, attendees"),
+    all("bespoke_courses", "id, organisation_id, date, contact_name, email, attendees"),
+    all("people", "id, organisation_id, key"),
     all("attendance", "id, person_id, status, verified_at"),
   ]);
   const orgOf = new Map<string, string | null>(people.map((p) => [p.id, p.organisation_id]));
@@ -321,9 +368,19 @@ export async function listOrganisations(): Promise<OrgRow[] | null> {
     x.bookings++;
     if (!x.lastCourse || b.date > x.lastCourse) x.lastCourse = b.date;
   }
-  for (const p of people) {
-    const x = c(p.organisation_id);
-    if (x) x.people++;
+  // People: everyone filed under the organisation, plus anyone named on its bookings (a
+  // person is filed under one organisation, so a booker who books for two still counts in both).
+  const seen = new Map<string, Set<string>>();
+  const add = (orgId: string | null, key: string) => {
+    if (!orgId || !key) return;
+    if (!seen.has(orgId)) seen.set(orgId, new Set());
+    seen.get(orgId)!.add(key);
+  };
+  for (const p of people) add(p.organisation_id, p.key);
+  for (const b of [...bookings.filter((b) => b.status !== "cancelled"), ...bespoke]) for (const k of bookingPeople(b)) add(b.organisation_id, k);
+  for (const [id, keys] of seen) {
+    const x = c(id);
+    if (x) x.people = keys.size;
   }
   for (const a of attendance) {
     const x = c(orgOf.get(a.person_id) ?? null);
@@ -401,11 +458,20 @@ export async function loadOrganisation(id: string) {
   if (error) throw error;
   if (!data) return null;
   const [bookings, bespoke, people] = await Promise.all([
-    db().from("bookings").select("id, reference, course_slug, course_title, course_date, places, status, contact_name").eq("organisation_id", id).order("course_date", { ascending: false }),
-    db().from("bespoke_courses").select("id, title, date, places, trainer").eq("organisation_id", id).order("date", { ascending: false }),
+    db().from("bookings").select("id, organisation_id, reference, course_slug, course_title, course_date, places, status, contact_name, email, attendees").eq("organisation_id", id).order("course_date", { ascending: false }),
+    db().from("bespoke_courses").select("id, organisation_id, title, date, places, trainer, contact_name, email, attendees").eq("organisation_id", id).order("date", { ascending: false }),
     db().from("people").select("*").eq("organisation_id", id).order("name"),
   ]);
   for (const r of [bookings, bespoke, people]) if (r.error) throw r.error;
+  // Add people named on its bookings who are filed under another organisation.
+  const keys = [...new Set([...(bookings.data ?? []).filter((b) => b.status !== "cancelled"), ...(bespoke.data ?? [])].flatMap(bookingPeople))];
+  const have = new Set((people.data ?? []).map((p) => p.key));
+  const missing = keys.filter((k) => !have.has(k));
+  if (missing.length) {
+    const more = await db().from("people").select("*").in("key", missing);
+    if (more.error) throw more.error;
+    people.data = [...(people.data ?? []), ...(more.data ?? [])].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }
   const ids = (people.data ?? []).map((p) => p.id);
   const att = ids.length
     ? await db().from("attendance").select("*").in("person_id", ids).order("course_date", { ascending: false })

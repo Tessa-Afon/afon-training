@@ -12,8 +12,8 @@ export default async function NewTrainer({ searchParams }: Props) {
   const { notice } = await searchParams;
   return (
     <>
-      <p><Link href="/admin/trainers">← Trainers</Link></p>
-      <div className="admin-title"><h1>Add trainer</h1></div>
+      <p className="admin-back"><Link href="/admin/trainers">← Trainers</Link></p>
+      <div className="admin-title"><h1>Add a trainer</h1></div>
       {notice && <p className="admin-notice" role="status">{notice}</p>}
       <TrainerForm action={addTrainer} submitLabel="Add trainer" />
     </>

@@ -15,7 +15,7 @@ export default async function AddContacts({ params, searchParams }: Props) {
   const { notice } = await searchParams;
   const stream = await loadStream(id);
   if (!stream) notFound();
-  const defaultSector = id === "hubs" ? "training_hub" : id === "trainers" ? "trainer" : "gp_practice";
+  const defaultSector = ({ hubs: "training_hub", trainers: "trainer", dental: "dental", care_homes: "care_home", other: "other_healthcare" } as Record<string, string>)[id] ?? "gp_practice";
 
   return (
     <>
