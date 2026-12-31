@@ -37,7 +37,13 @@ export function adminMenu({ money, trainers, outreach, settings }: Access): Grou
       ],
     },
     { title: "On the day and after", items: [{ href: "/admin/attendance", label: "Registers" }] },
-    { title: "Trainers", items: trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : [] },
+    {
+      title: "Trainers",
+      items: [
+        ...(trainers ? [{ href: "/admin/trainers", label: "Trainers" }] : []),
+        { href: "/admin/hub", label: "Trainer hub" },
+      ],
+    },
     { title: "", items: settings ? [{ href: "/admin/settings", label: "Settings" }] : [] },
   ];
   return groups.filter((g) => g.items.length > 0);
