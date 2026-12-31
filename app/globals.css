@@ -685,3 +685,8 @@ body:has([role="status"][style*="sticky"]) .site-header { top: 31px; }
   .help-toggle .help-label-long { display: none; }
 }
 @media (min-width: 641px) { .help-toggle .help-label-short { display: none; } }
+/* Phone menu: the open icon is a clean cross (both bars turn about the middle). */
+@media (max-width: 900px) {
+  .nav-toggle[aria-expanded="true"] span::before { top: 0; transform: rotate(45deg); }
+  .nav-toggle[aria-expanded="true"] span::after { top: 0; transform: rotate(-45deg); }
+}
