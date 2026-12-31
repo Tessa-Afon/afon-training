@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { REDIRECTS_EMAIL } from "@/lib/sandbox-mail";
 import { redirect } from "next/navigation";
 import { findCourse, formatPrice, formatTimeRange, type Course } from "@/lib/courses";
 import { ukToday } from "@/lib/availability";
@@ -29,6 +30,7 @@ import {
 
 const text = (f: FormData, name: string, max = 500) => String(f.get(name) ?? "").trim().slice(0, max);
 const ticked = (f: FormData, name: string) => f.get(name) === "on";
+const fromToday = (f: FormData) => f.get("back") === "today";
 
 function courseOrThrow(slug: string): Course {
   const course = findCourse(slug);
@@ -38,9 +40,12 @@ function courseOrThrow(slug: string): Course {
 
 /** Back to the card with a message at the top, and the booking that was
  *  changed (if any) left open. */
-function done(slug: string, notice: string, bookingId?: string): never {
+function done(slug: string, notice: string, bookingId?: string, toToday = false): never {
   revalidatePath("/admin");
   revalidatePath(`/admin/courses/${slug}`);
+  revalidatePath("/admin/today");
+  // Pressed on the Today page: go back there, not to the card.
+  if (toToday) redirect(`/admin/today?notice=${encodeURIComponent(notice)}`);
   const open = bookingId ? `&open=${bookingId}` : "";
   redirect(`/admin/courses/${slug}?notice=${encodeURIComponent(notice)}${open}`);
 }
@@ -86,7 +91,7 @@ const reason = (e: unknown) =>
 
 function raisedText(kind: "Invoice" | "Credit note", r: RaiseResult): string {
   const refund = r.refundDue ? ` ${formatPrice(r.refundDue)} had already been paid: refund it to the customer and record the refund in FreeAgent.` : "";
-  if (r.emailed) return `${kind} ${r.reference} raised in FreeAgent and emailed.${refund}`;
+  if (r.emailed) return `${kind} ${r.reference} raised in FreeAgent and emailed${REDIRECTS_EMAIL ? " (sandbox: to you, not the customer)" : ""}.${refund}`;
   if (r.emailError) return `${kind} ${r.reference} raised in FreeAgent, but FreeAgent could not email it (${r.emailError}). Send it from FreeAgent.${refund}`;
   return `${kind} ${r.reference} raised in FreeAgent (not emailed).${refund}`;
 }
@@ -195,16 +200,16 @@ export async function confirmBooking(id: string, form: FormData) {
     ticked(form, "raise-invoice") && (await isConnected())
       ? await invoiceGap(staff, { ...b, status: "confirmed" }, ticked(form, "email-invoice"))
       : "";
-  done(b.course_slug, `${b.reference} confirmed${emailed ? " and the booker emailed" : ""}. ${invoiced}`.trim(), id);
+  done(b.course_slug, `${b.reference} confirmed${emailed ? " and the booker emailed" : ""}. ${invoiced}`.trim(), id, fromToday(form));
 }
 
 /** Invoices places not yet invoiced: a whole booking, or places added. */
 export async function invoiceBooking(id: string, form: FormData) {
   const staff = await requireEditor();
   const b = await loadBooking(id);
-  if (!(await isConnected())) done(b.course_slug, "FreeAgent is not connected.", id);
+  if (!(await isConnected())) done(b.course_slug, "FreeAgent is not connected.", id, fromToday(form));
   const said = await invoiceGap(staff, b, ticked(form, "email-invoice"));
-  done(b.course_slug, said || "Nothing left to invoice on this booking.", id);
+  done(b.course_slug, said || "Nothing left to invoice on this booking.", id, fromToday(form));
 }
 
 /** A credit note for places invoiced but no longer booked. */
@@ -241,7 +246,7 @@ export async function checkPayments(id: string) {
 
 /** Emails a reminder for one unpaid invoice. `back` is where to return:
  *  the course card or the Money owed page. */
-export async function remindInvoice(invoiceId: string, back: "card" | "money") {
+export async function remindInvoice(invoiceId: string, back: "card" | "money" | "today") {
   const staff = await requireEditor();
   const { data, error } = await db().from("invoices").select("*").eq("id", invoiceId).single();
   if (error || !data) throw new Error("Invoice not found");
@@ -265,7 +270,7 @@ export async function remindInvoice(invoiceId: string, back: "card" | "money") {
     revalidatePath("/admin/money");
     redirect(`/admin/money?notice=${encodeURIComponent(said)}`);
   }
-  done(b.course_slug, said, b.id);
+  done(b.course_slug, said, b.id, back === "today");
 }
 
 export async function cancelBooking(id: string, form: FormData) {

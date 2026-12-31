@@ -3,12 +3,13 @@ import Link from "next/link";
 import SitePage from "@/components/SitePage";
 import PageHeading from "@/components/PageHeading";
 import { BOOKINGS_EMAIL } from "@/lib/site";
-import { FREE_CANCELLATION_DAYS } from "@/lib/booking";
+import { FREE_CANCELLATION_DAYS, PAYMENT_TERMS_DAYS } from "@/lib/booking";
 
 export const metadata: Metadata = { title: "Booking terms · Afon Training" };
 
-// Payment timing and the cancellation period must match PAYMENT_DUE_DAYS
-// and FREE_CANCELLATION_DAYS in lib/booking.ts (agreed 5 November 2026).
+// Payment timing and the cancellation period must match PAYMENT_TERMS_DAYS,
+// INVOICE_DAYS_BEFORE and FREE_CANCELLATION_DAYS in lib/booking.ts
+// (agreed 5 November 2026; payment terms changed by Peter, 30 Dec 2026).
 export default function BookingTermsPage() {
   return (
     <SitePage>
@@ -32,8 +33,11 @@ export default function BookingTermsPage() {
 
           <h2>Payment</h2>
           <p>
-            Payment is due 6 weeks before the course date. If you book less than
-            6 weeks before the course, payment is due on receipt of the invoice.
+            We send your invoice about 6 weeks before the course, or when we
+            confirm your booking if you book later than that. Payment is due
+            within {PAYMENT_TERMS_DAYS} days of the invoice date. If you book less
+            than 2 weeks before the course, payment is due on receipt of the
+            invoice.
             We may release places that have not been paid for by the due date.
           </p>
 

@@ -159,6 +159,8 @@ export type Contact = {
   lastStep: number;
   lastSentAt: string | null;
   createdAt: string;
+  /** Marketing batch (0012), null when not in one. */
+  batchId: string | null;
 };
 
 export type Send = { id: string; email: string; subject: string; sentAt: string; sentBy: string; ok: boolean; test: boolean; error: string | null };
@@ -229,6 +231,7 @@ export const toContact = (r: any): Contact => ({
   lastStep: r.last_step,
   lastSentAt: r.last_sent_at,
   createdAt: r.created_at,
+  batchId: r.batch_id ?? null,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -445,4 +448,21 @@ export async function unsubscribe(email: string, how: string): Promise<void> {
     .update({ status: "unsubscribed", updated_at: new Date().toISOString() })
     .ilike("email", e);
   if (e2) throw e2;
+}
+
+/** "Where you saw it" choices when confirming an email (Peter, 30 Dec 2026:
+ *  typing it every time is clunky). "other" takes a typed answer. */
+export const CONFIRM_SOURCES = [
+  "Their website: Contact us page",
+  "Their website: another page",
+  "NHS directory (NHS inform, NHS.uk, health board site)",
+  "Phoned them and they confirmed it",
+  "They've emailed us from it",
+] as const;
+
+/** The "where you saw it" answer from a form: the choice, or the typed text for Other. */
+export function confirmSourceFrom(form: FormData): string {
+  const pick = String(form.get("confirmed_source") ?? "").trim();
+  if (pick === "other" || !pick) return String(form.get("confirmed_source_other") ?? "").trim().slice(0, 300);
+  return pick.slice(0, 300);
 }

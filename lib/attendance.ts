@@ -13,6 +13,7 @@
 import { findCourse, type Course } from "./courses";
 import { findBespoke } from "./bespoke";
 import { ukToday } from "./availability";
+import { IS_LIVE } from "./site-gate";
 import { db } from "./supabase/admin";
 import { canEdit, type Staff } from "./staff";
 import { tableMissing, toAttendance, toOrg, toPerson, type AttendanceRow, type Organisation, type Person } from "./customers";
@@ -86,7 +87,8 @@ export type RegisterSummary = RegisterCourse & { total: number; marked: number; 
 
 /** Courses from the last REGISTER_DAYS up to today that have a register, for this staff member. */
 export async function registersFor(staff: Staff): Promise<RegisterSummary[] | null> {
-  const today = ukToday();
+  // On the sandbox, upcoming courses show too, so registers can be tried out before the day.
+  const today = IS_LIVE ? ukToday() : new Date(Date.now() + REGISTER_DAYS * 86_400_000).toISOString().slice(0, 10);
   const from = new Date(Date.now() - REGISTER_DAYS * 86_400_000).toISOString().slice(0, 10);
   const { data, error } = await db()
     .from("attendance")
