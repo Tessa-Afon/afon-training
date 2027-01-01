@@ -4,7 +4,7 @@ import SitePage from "@/components/SitePage";
 import PageHeading from "@/components/PageHeading";
 import ContactForm from "@/components/ContactForm";
 import { findCourseTitle } from "@/lib/catalogue";
-import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, contactHref } from "@/lib/site";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, POSTAL_ADDRESS, contactHref } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Contact us · Afon Training" };
 
@@ -33,9 +33,8 @@ export default async function ContactPage({ searchParams }: Props) {
           </p>
         ) : (
           <p>
-            To ask a question or discuss training for your organisation, send us
-            a message, email or call. To book places, choose a course on the{" "}
-            <Link href="/courses">course dates page</Link>.
+            Send us a message, email or call. To book places, see the{" "}
+            <Link href="/courses">course dates</Link>.
           </p>
         )}
       </PageHeading>
@@ -43,8 +42,7 @@ export default async function ContactPage({ searchParams }: Props) {
       <section className="band band-tight">
         <div className="wrap contact-grid">
           <div className="contact-card">
-            <h2 className="section-title">Send us a message</h2>
-            <ContactForm defaultMessage={defaultMessage} />
+                        <ContactForm defaultMessage={defaultMessage} />
           </div>
           <div className="contact-details">
             <div>
@@ -58,6 +56,14 @@ export default async function ContactPage({ searchParams }: Props) {
               <p className="contact-email">
                 <a href={CONTACT_PHONE_HREF}>{CONTACT_PHONE}</a>
               </p>
+            </div>
+            <div>
+              <p className="eyebrow">Post</p>
+              <p>{POSTAL_ADDRESS}</p>
+            </div>
+            <div>
+              <p className="eyebrow">Questions about booking?</p>
+              <p>Invoices, cancellations, certificates and joining: <Link href="/faq">see common questions</Link>.</p>
             </div>
           </div>
         </div>
