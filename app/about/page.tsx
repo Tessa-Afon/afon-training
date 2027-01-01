@@ -3,6 +3,8 @@ import SitePage from "@/components/SitePage";
 import PageHeading from "@/components/PageHeading";
 import ContactPrompt from "@/components/ContactPrompt";
 import Link from "next/link";
+import TrainerPhoto from "@/components/TrainerPhoto";
+import { PEOPLE } from "@/lib/people";
 
 export const metadata: Metadata = { title: "About · Afon Training" };
 
@@ -43,6 +45,7 @@ export default function AboutPage() {
           <div>
             <p className="eyebrow">Your trainer</p>
             <h2>Tessa Clarke</h2>
+            <TrainerPhoto person={PEOPLE[0]} />
           </div>
           <div className="prose">
             <p>

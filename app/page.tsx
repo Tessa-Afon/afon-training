@@ -9,6 +9,7 @@ import { formatDate, formatPrice, upcomingCourses } from "@/lib/courses";
 import { COURSE_PAGE_FAQS } from "@/lib/faq";
 import { PEOPLE } from "@/lib/people";
 import { TESTIMONIALS, showThornfields } from "@/lib/business";
+import { CONTACT_PHONE, CONTACT_PHONE_HREF } from "@/lib/site";
 
 // Rebuild hourly so past courses drop off without a redeploy.
 export const revalidate = 3600;
@@ -46,7 +47,8 @@ export default function Home() {
     <SitePage current="home">
       <section className="hero hero-dark">
         <FlowLines />
-        <div className="wrap">
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
           <p className="eyebrow">Training for GP practice teams</p>
           <h1>Practical training for confident primary care teams</h1>
           <p className="lede">
@@ -63,6 +65,24 @@ export default function Home() {
             <li>England, Wales and Scotland</li>
             <li>Small live groups on Teams</li>
           </ul>
+          </div>
+          {next.length > 0 && (
+            <aside className="hero-card" aria-label="Next course dates">
+              <p className="hero-card-title">Next course dates</p>
+              <ul>
+                {next.map((c) => (
+                  <li key={c.slug}>
+                    <Link href={`/courses/${c.slug}`}>
+                      <span className="hero-card-date">{formatDate(c.date)}</span>
+                      <strong>{c.title}</strong>
+                      <span className="hero-card-meta">{formatPrice(c.pricePerPerson)} per person · live on Teams</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link className="btn btn-primary" href="/courses">All course dates</Link>
+            </aside>
+          )}
         </div>
       </section>
 
@@ -108,31 +128,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band band-heather">
-        <div className="wrap upcoming">
-          <div className="upcoming-head">
-            <h2>Booking now</h2>
-            <span className="booking-tag">Live online via Microsoft Teams</span>
-          </div>
-          {next.length > 0 ? (
-            <div className="course-list" style={{ width: "100%" }}>
-              {next.map((c) => (
-                <article key={c.slug} className="course-card">
-                  <p className="upcoming-date">{formatDate(c.date)}</p>
-                  <h3><Link href={`/courses/${c.slug}`}>{c.title}</Link></h3>
-                  <p className="course-description">{c.description}</p>
-                  <p className="course-meta"><strong>{formatPrice(c.pricePerPerson)}</strong> per person · with {c.trainer}</p>
-                  <Link className="btn btn-primary" href={`/courses/${c.slug}`}>Details and booking</Link>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p>New course dates are coming soon.</p>
-          )}
-          <Link className="btn btn-secondary" href="/courses">See all course dates</Link>
-        </div>
-      </section>
-
       <section className="band band-plain">
         <div className="wrap trainer-feature">
           <TrainerPhoto person={tess} />
@@ -142,11 +137,18 @@ export default function Home() {
             <p>{tess.short} Tess knows what a busy practice needs from training, because she has run one.</p>
             <p><Link href={`/trainers/${tess.slug}`}>Read Tess&apos;s background and qualifications</Link></p>
             {!tess.photo && <ForTess>a photo of you goes on the left (the initials are a placeholder).</ForTess>}
+            {TESTIMONIALS.length === 0 && (
+              <ForTess>
+                two or three short quotes from people you&apos;ve trained would go in their own section below this (with
+                their role and type of organisation, e.g. &ldquo;Reception manager, GP practice, Wales&rdquo;). Real quotes
+                only, with permission. The feedback form sent with each certificate will collect more.
+              </ForTess>
+            )}
           </div>
         </div>
       </section>
 
-      {TESTIMONIALS.length > 0 ? (
+      {TESTIMONIALS.length > 0 && (
         <section className="band">
           <div className="wrap">
             <div className="section-head"><h2>What attendees say</h2></div>
@@ -160,25 +162,16 @@ export default function Home() {
             </div>
           </div>
         </section>
-      ) : (
-        <section className="band band-tight">
-          <div className="wrap">
-            <ForTess>
-              two or three short quotes from people you&apos;ve trained go here (with their role and type of
-              organisation, e.g. &ldquo;Reception manager, GP practice, Wales&rdquo;). Real quotes only, with their
-              permission. The feedback form sent with each certificate will collect more.
-            </ForTess>
-          </div>
-        </section>
       )}
 
       <section className="band">
-        <div className="wrap">
+        <div className="wrap faq-split">
           <div className="section-head">
             <h2>Common questions</h2>
-            <p><Link href="/faq">See all questions</Link></p>
+            <p>What practice managers usually ask before booking.</p>
+            <p><Link href="/faq">See all questions</Link> or call <a href={CONTACT_PHONE_HREF}>{CONTACT_PHONE}</a>.</p>
           </div>
-          <FaqList faqs={COURSE_PAGE_FAQS.slice(0, 3)} />
+          <FaqList faqs={COURSE_PAGE_FAQS} />
         </div>
       </section>
 

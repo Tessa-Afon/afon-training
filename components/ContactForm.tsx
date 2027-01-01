@@ -31,13 +31,15 @@ export default function ContactForm({ defaultMessage }: { defaultMessage?: strin
         <label>Leave this empty <input name="bot-field" tabIndex={-1} autoComplete="off" /></label>
       </p>
 
-      <div className="field">
-        <label htmlFor="c-name">Your name</label>
-        <input id="c-name" name="name" autoComplete="name" required />
-      </div>
-      <div className="field">
-        <label htmlFor="c-email">Email</label>
-        <input id="c-email" name="email" type="email" autoComplete="email" required />
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="c-name">Your name</label>
+          <input id="c-name" name="name" autoComplete="name" required />
+        </div>
+        <div className="field">
+          <label htmlFor="c-email">Email</label>
+          <input id="c-email" name="email" type="email" autoComplete="email" required />
+        </div>
       </div>
       <div className="field-row">
         <div className="field">
@@ -51,7 +53,7 @@ export default function ContactForm({ defaultMessage }: { defaultMessage?: strin
       </div>
       <div className="field">
         <label htmlFor="c-message">Message</label>
-        <textarea id="c-message" name="message" rows={5} required defaultValue={defaultMessage} />
+        <textarea id="c-message" name="message" rows={4} required defaultValue={defaultMessage} />
       </div>
 
       {status === "error" && (
