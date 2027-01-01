@@ -81,11 +81,13 @@ directly)
 - **GitHub** holds the code: repository `Tessa-Afon/afon-training`.
 - **Netlify** hosts the site and rebuilds it automatically when the code
   changes. You don't need to open it.
-- **Supabase** is the bookings database (a sandbox one now; the live one
-  isn't set up yet).
+- **Supabase** is the bookings database (the sandbox and the live site
+  each have their own).
 - **Resend** sends the booking emails.
-- The site's own **admin area** (bookings by course date, registers) is
-  where you'll do day-to-day admin.
+- The site's own **admin area** is where you'll do day-to-day admin. Its
+  side menu runs in the order a booking happens: Today, finding
+  customers, courses on offer, bookings and money, the course day and
+  after, then trainers. Peter has a separate short admin guide for it.
 
 Check: ask Chris to put the four steps back in his own words, in one line
 each. Correct anything gently.
@@ -142,8 +144,10 @@ password, two-step) without telling Peter and Tess.
 
 1. Open https://dev--cheery-youtiao-478629.netlify.app and enter the site
    password (from Peter). Check 📷: orange SANDBOX strip at the top.
-2. Look round the main pages: Home, Courses (and one course page), First
-   Aid, Bespoke Training, About, Contact, Join the Team. Ask Chris to note
+2. Look round the main pages: Home, the Courses menu (courses by who
+   they're for), one course page, Course dates, Train your team, About,
+   FAQ and Contact. Dashed orange "For Tess" boxes and "Draft by Claude"
+   flags show only on the sandbox; they mark words waiting for Tess. Ask Chris to note
    anything that looks wrong or out of date; that list is great material
    for his first changes.
 3. Compare one page with the live site at https://afontraining.co.uk.
@@ -154,11 +158,13 @@ password, two-step) without telling Peter and Tess.
    booking in the sandbox database, so it's safe. Check: he gets the
    confirmation on screen, and a confirmation email. If either doesn't
    come, note it for Peter rather than trying to fix it.
-5. **The admin area.** If Peter has invited Chris as staff, he signs in
-   with his own invitation, password and authenticator app (separate from
-   the shared login). Check 📷: his test booking appears under its course
-   date, and he can download the register. If he hasn't had an invitation
-   yet, skip this and add it to the list for Peter.
+5. **The admin area.** Chris signs in with his own email and password
+   from **Staff sign in** at the foot of any page (separate from the shared
+   login; sandbox and live passwords are separate). Check 📷: his test
+   booking appears on **Today** under Bookings to confirm and on its course
+   card under Courses and bookings. On the sandbox, every email to a
+   customer goes to whoever is signed in, so he sees exactly what would be
+   sent. If he can't sign in, add it to the list for Peter.
 
 ## Part 4: Your first change (15 minutes)
 
@@ -197,9 +203,10 @@ Tips to share:
   Code. Claude opens and merges a pull request from `dev` into `main`, and
   Netlify publishes it to afontraining.co.uk within a few minutes.
 - **Going live publishes everything waiting on `dev`, not just his
-  change.** Claude will say what's waiting first. Right now that includes
-  **online bookings**, which must not go live until the live database is
-  set up and the admin@ mailbox exists. So until Peter says bookings are
+  change.** Claude will say what's waiting first. Right now that is the
+  whole new website and admin (invoicing, registers, certificates,
+  trainer hub, marketing), which goes live together once it has been
+  tested end to end, aiming for mid-January 2027. So until Peter says it's
   ready, **check with Peter before saying "put dev live"**.
 - A mistake on the live site can be undone the same way: "undo the last
   change on the live site".
@@ -207,27 +214,32 @@ Tips to share:
 Check: ask Chris what "put dev live" publishes, and who he checks with
 first at the moment.
 
-## Part 6: What's next for Afon (as of 18 November 2026)
+## Part 6: What's next for Afon (as of 1 January 2027)
+
+Thornfields stops its live training on 31 March 2027, so January to March
+is for testing, going live, marketing, trainers and course materials.
 
 Things Chris can help with now:
 
-- **Try the bookings sandbox end to end** with Tess (Part 3, step 4) and
-  send Peter anything that felt confusing or broken. This is the next step
-  before bookings can go live.
-- **Make his first real changes** from his Part 3 list, through Claude
-  Code, into `dev`.
+- **Run one test booking all the way through on the sandbox**, using the
+  admin guide: booking, confirm, invoice, register, certificate, feedback
+  and the trainer's claim. Send Peter anything confusing or broken.
+- **Chasing payments** once live: Today shows overdue invoices with a Send
+  reminder button.
+- **Marketing in batches of 20** once live: check each address, send, and
+  ring the phone list (numbers are TPS/CTPS checked first).
+- **Trainer hub:** check trainers' documents (DBS, insurance, agreement)
+  and sign off the courses each trainer will deliver.
 
-Waiting on Peter or Tess (Chris doesn't need to do anything, but it helps
-to know):
+Waiting on Tess (Chris doesn't need to do anything, but it helps to know):
 
-- Setting up the **live bookings database**; after that, bookings can go
-  live.
-- The description for **Practice Finance (17 March)**: there's placeholder
-  text on the site until Tess sends it.
-- Checking whether the accreditation wording should be **VQA or VTQ**.
-- **Phase 2: invoicing through FreeAgent**, then later a **trainer area**
-  (sign-in, insurance and certificate checks).
-- Photos on the Courses page cards.
+- A photo, a few profile lines, 2 or 3 real attendee quotes and how Afon
+  is registered, and a check of the 7 course pages drafted by Claude.
+- Who she has already contacted, so nobody is emailed twice.
+- Course materials for the first courses (outline, slides, trainer notes).
+
+Waiting on Peter: the final yes to go live, then the live database,
+FreeAgent and email setup.
 
 Close the session with a short summary of what Chris has done, anything to
 send Peter, and the Part to start from next time.
