@@ -3,6 +3,7 @@ import SitePage from "@/components/SitePage";
 import PageHeading from "@/components/PageHeading";
 import ContactPrompt from "@/components/ContactPrompt";
 import Link from "next/link";
+import { CONSULTANT_LINE, TRAINER_INSURANCE_LINE } from "@/lib/business";
 import TrainerPhoto from "@/components/TrainerPhoto";
 import { PEOPLE } from "@/lib/people";
 
@@ -36,6 +37,8 @@ export default function AboutPage() {
               you need, and we will confirm and send an invoice. Attendee names
               can follow later.
             </p>
+            <p>{TRAINER_INSURANCE_LINE}</p>
+            <p>{CONSULTANT_LINE}</p>
           </div>
         </div>
       </section>

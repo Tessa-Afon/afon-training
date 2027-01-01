@@ -1,7 +1,7 @@
 import Link from "next/link";
 import BrandMark from "./BrandMark";
 import ForTess from "./ForTess";
-import { COMPANY } from "@/lib/business";
+import { SOLE_TRADER_OWNER } from "@/lib/business";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF, POSTAL_ADDRESS } from "@/lib/site";
 
 export default function SiteFooter() {
@@ -41,11 +41,13 @@ export default function SiteFooter() {
       </div>
       <div className="legal">
         <div className="wrap">
-          © {new Date().getFullYear()} {COMPANY ? COMPANY.legalName : "Afon Training"}
-          {COMPANY?.number && <> · Registered in {COMPANY.registeredIn ?? "England and Wales"}, company number {COMPANY.number}</>}
-          {!COMPANY && (
+          © {new Date().getFullYear()} Afon Training
+          {SOLE_TRADER_OWNER && <> · Afon Training is the trading name of {SOLE_TRADER_OWNER}, {POSTAL_ADDRESS}</>}
+          {!SOLE_TRADER_OWNER && (
             <ForTess inline>
-              how is Afon Training registered? A limited company name and number here makes the business look established.
+              as a sole trader, the law asks for the owner&apos;s name and an address on the website. Please confirm
+              your name as registered with HMRC, and it will read &ldquo;Afon Training is the trading name of &hellip;,
+              6a South Street, Castlethorpe&rdquo;.
             </ForTess>
           )}
         </div>

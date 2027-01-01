@@ -1,4 +1,5 @@
 import { FREE_CANCELLATION_DAYS, PAYMENT_TERMS_DAYS } from "./booking";
+import { TRAINER_INSURANCE_LINE } from "./business";
 
 // Questions that hold up a booking. Answers taken from the booking terms are
 // settled; those marked `draft` were written by Claude and wait for Tess
@@ -51,6 +52,11 @@ export const FAQS: Faq[] = [
       "Yes. Everyone who attends gets a certificate of attendance by email after the course. Each certificate has its own reference, which anyone (a CQC inspector or a future employer, for example) can check on our website.",
     ],
     onCourses: true,
+  },
+  {
+    group: "On the day",
+    q: "Are your trainers insured?",
+    a: [TRAINER_INSURANCE_LINE + " Each trainer also has a current DBS check and a signed agreement with us before they deliver a course."],
   },
   {
     group: "On the day",

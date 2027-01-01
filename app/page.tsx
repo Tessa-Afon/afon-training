@@ -95,7 +95,7 @@ export default function Home() {
                 <p>
                   Afon Training was founded by a former Thornfields associate trainer. If your practice or training hub
                   has used Thornfields, plan your team&apos;s training from April with us: the same kind of practical
-                  primary care courses, online or in-house, running now and through 2027.
+                  primary care courses, online or in-house, with the first dates in March and more being added through 2027.
                 </p>
               </div>
               <div className="actions">

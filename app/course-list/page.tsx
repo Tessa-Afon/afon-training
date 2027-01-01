@@ -67,7 +67,7 @@ export default async function CourseListPage({ searchParams }: { searchParams: P
                 trainer. If your practice or training hub has booked with
                 Thornfields, you will find the same kind of practical
                 training for primary care here, online or in-house, with
-                courses running now and through 2027.
+                the first dates in March and more being added through 2027.
               </p>
             </div>
             <Link className="btn btn-primary" href="/contact?about=team">Talk to us about your training</Link>
