@@ -21,7 +21,7 @@ export default function SiteFooter() {
           <p className="footer-title">Courses</p>
           <Link href="/courses">Course dates</Link>
           <Link href="/course-list">All courses</Link>
-          <Link href="/bespoke-training">In-house training</Link>
+          <Link href="/bespoke-training">Train your team</Link>
           <Link href="/first-aid">First aid and BLS</Link>
         </nav>
         <nav className="footer-col" aria-label="Afon Training">
