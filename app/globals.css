@@ -766,3 +766,24 @@ section.band-tight { padding-block: 0 clamp(36px, 5vw, 56px); }
 section.band-tight { padding-top: clamp(20px, 3vw, 28px); }
 .intro { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
 .intro .trainer-photo { margin-top: 16px; width: 150px; }
+/* Courses menu (Peter, 1 Jan 2027): one list by who the course is for. */
+.nav-menu { position: relative; }
+.nav-menu-button { font: inherit; font-weight: 500; font-size: 0.95rem; color: inherit; background: none; border: 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.nav-menu-button:hover { background: var(--pale-heather); }
+.nav-menu-button:focus-visible { outline: 3px solid var(--heather); outline-offset: 2px; }
+.nav-menu-button[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--marigold); border-radius: 0; }
+.nav-caret { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s ease; }
+.nav-menu-button[aria-expanded="true"] .nav-caret { transform: translateY(1px) rotate(225deg); }
+.nav-panel { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; min-width: 290px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-3); padding: 8px; }
+.nav-panel-open { display: grid; }
+.nav-panel-title { font-size: 0.75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--heather); padding: 6px 10px 4px; margin: 0; }
+.nav .nav-panel a { white-space: normal; padding: 9px 10px; }
+.nav-panel-foot { display: flex; gap: 4px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+.nav .nav-panel-foot a { font-weight: 600; color: var(--heather); }
+.btn-header[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--plum); }
+@media (max-width: 900px) {
+  .nav-menu-button { width: 100%; justify-content: space-between; padding: 12px; font-size: 1rem; }
+  .nav-menu-button[aria-current="page"] { box-shadow: inset 3px 0 0 var(--marigold); }
+  .nav-panel { position: static; box-shadow: none; border: 0; border-left: 2px solid var(--line); border-radius: 0; margin: 0 0 6px 12px; padding: 0 0 0 4px; min-width: 0; }
+  .nav-panel-foot { flex-direction: column; border-top: 0; margin-top: 0; padding-top: 0; }
+}

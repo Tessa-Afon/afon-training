@@ -3,7 +3,7 @@ import Link from "next/link";
 import SitePage from "@/components/SitePage";
 import PageHeading from "@/components/PageHeading";
 
-export const metadata: Metadata = { title: "In-house training for your team · Afon Training" };
+export const metadata: Metadata = { title: "Train your team · Afon Training" };
 
 const SECTORS = [
   { name: "GP practices", text: "Training for clinical and non-clinical practice staff." },
@@ -16,7 +16,7 @@ const SECTORS = [
 export default function BespokeTrainingPage() {
   return (
     <SitePage current="bespoke">
-      <PageHeading title="In-house training for your team">
+      <PageHeading title="Train your whole team">
         <p>
           We can run any of our courses privately for your organisation, at
           your premises or online, on a date that suits you. We can also adapt

@@ -20,17 +20,17 @@ const ROLES = [
   {
     title: "Reception and care navigation",
     text: "Telephone handling, active signposting, difficult conversations and a better patient experience.",
-    href: "/course-list#patient-access-and-the-front-desk",
+    href: "/course-list?for=reception#find",
   },
   {
     title: "Administration and records",
     text: "Medical record summarising, medical terminology and the admin that keeps a practice safe.",
-    href: "/course-list#clinical-administration-and-records",
+    href: "/course-list?for=admin#find",
   },
   {
     title: "Practice managers and leaders",
     text: "CQC readiness, practice finance, HR and leading a team through change.",
-    href: "/course-list#inspection-and-quality",
+    href: "/course-list?for=managers#find",
   },
   {
     title: "PCNs and training hubs",

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ROLES, roleFor } from "@/lib/roles";
 
 export type FinderCourse = {
   slug: string;
@@ -34,8 +35,9 @@ function lengthKind(l: string) {
 
 // Every course, filterable by words, topic and length. Bookable courses
 // carry their next date and a booking button.
-export default function CourseFinder({ courses, areas, showTrainers }: { courses: FinderCourse[]; areas: string[]; showTrainers: boolean }) {
+export default function CourseFinder({ courses, areas, showTrainers, initialRole }: { courses: FinderCourse[]; areas: string[]; showTrainers: boolean; initialRole?: string }) {
   const [q, setQ] = useState("");
+  const [role, setRole] = useState<string>(roleFor(initialRole) ? initialRole! : "all");
   const [area, setArea] = useState("all");
   const [length, setLength] = useState<string>("any");
   const [datedOnly, setDatedOnly] = useState(false);
@@ -43,19 +45,26 @@ export default function CourseFinder({ courses, areas, showTrainers }: { courses
   const matching = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     return courses.filter((c) => {
+      const r = roleFor(role);
+      if (r && !(r.areas as string[]).includes(c.area)) return false;
       if (area !== "all" && c.area !== area) return false;
       if (length !== "any" && lengthKind(c.length) !== length) return false;
       if (datedOnly && !c.nextDate) return false;
       const text = `${c.title} ${c.summary} ${c.sectors} ${c.area}`.toLowerCase();
       return words.every((w) => text.includes(w));
     });
-  }, [courses, q, area, length, datedOnly]);
+  }, [courses, q, role, area, length, datedOnly]);
 
   return (
     <>
       <div className="finder" role="search">
         <label className="visually-hidden" htmlFor="finder-q">Search courses</label>
         <input id="finder-q" type="search" placeholder="Search, e.g. telephone, CQC, summarising" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="visually-hidden" htmlFor="finder-role">Who it is for</label>
+        <select id="finder-role" value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="all">Everyone</option>
+          {ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+        </select>
         <label className="visually-hidden" htmlFor="finder-area">Topic</label>
         <select id="finder-area" value={area} onChange={(e) => setArea(e.target.value)}>
           <option value="all">All topics</option>

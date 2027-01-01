@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Full course list · Afon Training" }
 // Rendered on every visit so "next date" never shows a date that has passed.
 export const dynamic = "force-dynamic";
 
-export default function CourseListPage() {
+export default async function CourseListPage({ searchParams }: { searchParams: Promise<{ for?: string }> }) {
+  const { for: forRole } = await searchParams;
   const upcoming = upcomingCourses();
   const courses: FinderCourse[] = CATALOGUE.map((c) => {
     const dates = datesFor(c, upcoming);
@@ -75,10 +76,10 @@ export default function CourseListPage() {
       </section>
       )}
 
-      <section className="band band-tight">
+      <section className="band band-tight" id="find">
         <div className="wrap">
           <h2 className="section-title">Find a course</h2>
-          <CourseFinder courses={courses} areas={AREAS} showTrainers={!IS_LIVE} />
+          <CourseFinder key={forRole ?? "all"} courses={courses} areas={AREAS} showTrainers={!IS_LIVE} initialRole={forRole} />
         </div>
       </section>
     </SitePage>
